@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rotación 3D de Colchón</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-container" aria-label="Escena 3D interactiva del colchón"></div>
+
+      <!-- Indicador superior izquierdo de orientación actual -->
+      <header class="hud-card status-panel" aria-live="polite">
+        <div class="status-title">Orientación actual</div>
+        <div class="status-row">
+          <span class="status-label">Arriba:</span>
+          <span id="status-top-face" class="status-badge">Cara superior</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">Cabecera:</span>
+          <span id="status-head-dir" class="status-value">Atrás</span>
+        </div>
+        <div class="legend">
+          <span class="legend-item">
+            <span class="dot dot-left"></span>Persona izq.
+          </span>
+          <span class="legend-item">
+            <span class="dot dot-right"></span>Persona der.
+          </span>
+        </div>
+      </header>
+
+      <!-- Panel de controles de rotación -->
+      <aside class="hud-card controls-panel" aria-label="Controles de rotación">
+        <div class="controls-header">
+          <span class="controls-title">Rotación</span>
+          <div class="angle-selector" role="group" aria-label="Ángulo de giro">
+            <button
+              type="button"
+              class="angle-btn"
+              data-angle="90"
+              aria-pressed="false"
+            >
+              90°
+            </button>
+            <button
+              type="button"
+              class="angle-btn active"
+              data-angle="180"
+              aria-pressed="true"
+            >
+              180°
+            </button>
+          </div>
+        </div>
+
+        <div class="dpad" role="group" aria-label="Botones direccionales">
+          <button
+            type="button"
+            class="dir-btn dir-spin dir-spin-left"
+            data-dir="spin-left"
+            title="Girar en redondo izquierda (Tecla Q)"
+            aria-label="Girar en redondo a la izquierda"
+          >
+            <span class="arrow">↺</span>
+            <span class="dir-text">Girar</span>
+          </button>
+
+          <button
+            type="button"
+            class="dir-btn dir-up"
+            data-dir="up"
+            title="Rotar Arriba (Flecha arriba)"
+            aria-label="Rotar Arriba"
+          >
+            <span class="arrow">↑</span>
+            <span class="dir-text">Arriba</span>
+          </button>
+
+          <button
+            type="button"
+            class="dir-btn dir-spin dir-spin-right"
+            data-dir="spin-right"
+            title="Girar en redondo derecha (Tecla E)"
+            aria-label="Girar en redondo a la derecha"
+          >
+            <span class="arrow">↻</span>
+            <span class="dir-text">Girar</span>
+          </button>
+
+          <button
+            type="button"
+            class="dir-btn dir-left"
+            data-dir="left"
+            title="Rotar Izquierda (Flecha izquierda)"
+            aria-label="Rotar Izquierda"
+          >
+            <span class="arrow">←</span>
+            <span class="dir-text">Izq.</span>
+          </button>
+
+          <button
+            type="button"
+            class="dir-btn dir-right"
+            data-dir="right"
+            title="Rotar Derecha (Flecha derecha)"
+            aria-label="Rotar Derecha"
+          >
+            <span class="arrow">→</span>
+            <span class="dir-text">Der.</span>
+          </button>
+
+          <button
+            type="button"
+            class="dir-btn dir-down"
+            data-dir="down"
+            title="Rotar Abajo (Flecha abajo)"
+            aria-label="Rotar Abajo"
+          >
+            <span class="arrow">↓</span>
+            <span class="dir-text">Abajo</span>
+          </button>
+        </div>
+
+        <button type="button" id="btn-reset" class="reset-btn">
+          Reiniciar posición
+        </button>
+
+        <p class="hint">
+          Arrastra para orbitar · Rueda/pellizco para zoom
+        </p>
+      </aside>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
