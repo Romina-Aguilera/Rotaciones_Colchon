@@ -51,6 +51,10 @@ body,
   touch-action: none;
 }
 
+.panels-layer {
+  display: contents;
+}
+
 .hud-card {
   position: fixed;
   z-index: 10;
@@ -309,10 +313,19 @@ body,
   transform: scale(0.98);
 }
 
-/* Botón superior derecho (Historial y ajustes) */
-.drawer-trigger {
+/* Acciones superiores derechas */
+.top-right-actions {
+  position: fixed;
   top: 16px;
   right: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-pill {
+  position: static;
   padding: 10px 14px;
   display: inline-flex;
   align-items: center;
@@ -322,15 +335,27 @@ body,
   font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
-  transition: transform 0.1s ease, border-color 0.15s ease;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.drawer-trigger:hover {
+.action-pill:hover {
   border-color: rgba(79, 70, 229, 0.35);
 }
 
-.drawer-trigger:active {
+.action-pill:active {
   transform: scale(0.98);
+}
+
+.pill-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  transition: background 0.15s ease;
+}
+
+.action-pill.active .pill-indicator {
+  background: #10b981;
 }
 
 .count-pill {
@@ -346,12 +371,54 @@ body,
 .save-banner {
   left: 16px;
   bottom: 16px;
-  width: 296px;
+  width: 304px;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   border-color: rgba(4, 120, 87, 0.35);
+}
+
+.before-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid var(--surface-border);
+}
+
+.before-snapshot-img {
+  width: 92px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.before-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.before-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.before-orientation-text {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
 }
 
 .save-banner-title {
@@ -806,44 +873,85 @@ body,
   min-height: 16px;
 }
 
-/* Adaptación móvil */
-@media (max-width: 680px) {
-  .status-panel {
+/* Adaptación móvil: vista 3D fija arriba + paneles ordenados y desplazables abajo */
+@media (max-width: 720px) {
+  html,
+  body,
+  #app {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #canvas-container {
+    position: relative;
+    inset: auto;
+    flex: 0 0 43dvh;
+    min-height: 240px;
+    max-height: 400px;
+    width: 100%;
+    border-bottom: 1px solid var(--surface-border);
+  }
+
+  .top-right-actions {
     top: 10px;
     left: 10px;
     right: 10px;
-    width: auto;
-    padding: 10px 12px;
-  }
-
-  .drawer-trigger {
-    top: auto;
-    right: 10px;
-    bottom: 248px;
-    padding: 8px 12px;
-    font-size: 0.78rem;
-  }
-
-  .save-banner {
-    left: 10px;
-    right: 10px;
-    bottom: 246px;
-    width: auto;
-    z-index: 15;
-  }
-
-  .controls-panel {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    width: auto;
-    padding: 10px 12px;
+    bottom: auto;
+    justify-content: space-between;
     gap: 8px;
   }
 
+  .action-pill {
+    padding: 7px 11px;
+    font-size: 0.78rem;
+  }
+
+  .panels-layer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px 20px;
+    background: rgba(241, 245, 249, 0.72);
+  }
+
+  .panels-layer .hud-card {
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: 100%;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  }
+
+  .save-banner {
+    order: 1;
+    padding: 12px;
+  }
+
+  .status-panel {
+    order: 2;
+    padding: 12px;
+  }
+
+  .controls-panel {
+    order: 3;
+    padding: 12px;
+    gap: 10px;
+  }
+
   .dpad {
-    grid-template-rows: repeat(3, 40px);
-    max-width: 240px;
+    grid-template-rows: repeat(3, 44px);
+    max-width: 260px;
     margin: 0 auto;
     width: 100%;
   }

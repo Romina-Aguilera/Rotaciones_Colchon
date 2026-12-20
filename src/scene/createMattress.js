@@ -179,7 +179,7 @@ export function createMattress() {
   headAccent.castShadow = true;
   mattressGroup.add(headAccent);
 
-  // Banda superior sutil de cabecera
+  // Bandas sutiles de cabecera en Cara 1 y Cara 2 para no perder la orientación al voltearlo
   const headStripGeometry = new RoundedBoxGeometry(
     width - 0.12,
     0.018,
@@ -191,12 +191,29 @@ export function createMattress() {
     color: 0x4f46e5,
     roughness: 0.7,
   });
-  const headStrip = new THREE.Mesh(headStripGeometry, headStripMaterial);
-  headStrip.position.set(0, height / 2 + 0.012, -(length / 2) + 0.11);
-  headStrip.receiveShadow = true;
-  mattressGroup.add(headStrip);
 
-  // Dos almohadas suaves en la cabecera (izquierda y derecha)
+  const headStripTop = new THREE.Mesh(headStripGeometry, headStripMaterial);
+  headStripTop.position.set(0, height / 2 + 0.012, -(length / 2) + 0.11);
+  headStripTop.receiveShadow = true;
+  mattressGroup.add(headStripTop);
+
+  const headStripBottom = new THREE.Mesh(headStripGeometry, headStripMaterial);
+  headStripBottom.position.set(0, -(height / 2 + 0.012), -(length / 2) + 0.11);
+  headStripBottom.receiveShadow = true;
+  mattressGroup.add(headStripBottom);
+
+  return mattressGroup;
+}
+
+/**
+ * Crea las dos almohadas de referencia para acompañar a las 2 personas
+ * (se mantienen fijas sobre la cama mientras rota solo el colchón).
+ */
+export function createPillows() {
+  const { height, length } = MATTRESS_DIMENSIONS;
+  const pillowsGroup = new THREE.Group();
+  pillowsGroup.name = 'Pillows';
+
   const pillowConfigs = [
     { x: -0.48, trimColor: 0xe06d53 },
     { x: 0.48, trimColor: 0x2a9d8f },
@@ -215,7 +232,6 @@ export function createMattress() {
     pillow.receiveShadow = true;
     pillowGroup.add(pillow);
 
-    // Detalle de color en la funda de cada almohada acorde a cada persona
     const trimGeometry = new RoundedBoxGeometry(0.77, 0.035, 0.05, 2, 0.012);
     const trimMaterial = new THREE.MeshStandardMaterial({
       color: trimColor,
@@ -226,8 +242,8 @@ export function createMattress() {
     pillowGroup.add(trim);
 
     pillowGroup.position.set(x, height / 2 + 0.085, -(length / 2) + 0.42);
-    mattressGroup.add(pillowGroup);
+    pillowsGroup.add(pillowGroup);
   });
 
-  return mattressGroup;
+  return pillowsGroup;
 }

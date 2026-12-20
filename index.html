@@ -9,8 +9,35 @@
     <div id="app">
       <div id="canvas-container" aria-label="Escena 3D interactiva del colchón"></div>
 
-      <!-- Panel superior izquierdo: estado, orientación y siguiente rotación -->
-      <header class="hud-card status-panel" aria-live="polite">
+      <!-- Acciones superiores derechas: Toggle personas + Historial y ajustes -->
+      <div class="top-right-actions">
+        <button
+          type="button"
+          id="btn-toggle-people"
+          class="hud-card action-pill active"
+          aria-pressed="true"
+          title="Mostrar u ocultar las 2 personas de referencia"
+        >
+          <span class="pill-indicator"></span>
+          <span id="toggle-people-text">Personas: Sí</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-open-drawer"
+          class="hud-card action-pill"
+          aria-haspopup="dialog"
+          aria-controls="history-drawer"
+        >
+          <span>Historial y ajustes</span>
+          <span id="history-count" class="count-pill">0</span>
+        </button>
+      </div>
+
+      <!-- Contenedor de paneles: flotantes en escritorio, apilados y con scroll en móvil -->
+      <div class="panels-layer">
+        <!-- Panel superior izquierdo: estado, orientación y siguiente rotación -->
+        <header class="hud-card status-panel" aria-live="polite">
         <div class="status-header">
           <span class="status-title">Estado del colchón</span>
           <span id="schedule-badge" class="schedule-badge level-empty">
@@ -66,18 +93,6 @@
         </div>
       </header>
 
-      <!-- Botón superior derecho: Historial y ajustes -->
-      <button
-        type="button"
-        id="btn-open-drawer"
-        class="hud-card drawer-trigger"
-        aria-haspopup="dialog"
-        aria-controls="history-drawer"
-      >
-        <span>Historial y ajustes</span>
-        <span id="history-count" class="count-pill">0</span>
-      </button>
-
       <!-- Barra flotante de confirmación cuando hay rotaciones sin guardar -->
       <section
         id="save-banner"
@@ -85,11 +100,26 @@
         aria-label="Guardar rotación pendiente"
       >
         <div class="save-banner-info">
-          <div class="save-banner-title">Rotación lista para guardar</div>
+          <div class="save-banner-title">Comparación · Lista para guardar</div>
           <div id="pending-action-desc" class="save-banner-desc">
             Posición modificada
           </div>
         </div>
+
+        <div id="before-preview" class="before-preview hidden">
+          <img
+            id="before-snapshot-img"
+            class="before-snapshot-img"
+            alt="Vista previa de cómo estaba el colchón antes de rotar"
+          />
+          <div class="before-preview-meta">
+            <span class="before-tag">Antes</span>
+            <span id="before-orientation-text" class="before-orientation-text">
+              Cara 1 · Cabecera: Atrás
+            </span>
+          </div>
+        </div>
+
         <input
           type="text"
           id="rotation-note-input"
@@ -208,6 +238,7 @@
           Arrastra para orbitar · Rueda/pellizco para zoom
         </p>
       </aside>
+      </div>
 
       <!-- Panel lateral (Drawer) de Historial y Ajustes -->
       <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createMattress } from './scene/createMattress.js';
+import { createMattress, createPillows } from './scene/createMattress.js';
 import { createPerson } from './scene/createPerson.js';
 import { RotationController } from './scene/rotationController.js';
 import {
@@ -20,23 +20,32 @@ import './style.css';
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(
-  42,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  100
-);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 3.8, 4.9);
 camera.position.copy(DEFAULT_CAMERA_POS);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 container.appendChild(renderer.domElement);
+
+function syncRendererSize() {
+  const width = container.clientWidth || window.innerWidth;
+  const height = container.clientHeight || window.innerHeight;
+  const aspect = width / height;
+
+  camera.fov = aspect < 1.15 ? 48 : 42;
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height, false);
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
+}
+
+syncRendererSize();
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -78,13 +87,19 @@ shadowFloor.position.y = -1.75;
 shadowFloor.receiveShadow = true;
 scene.add(shadowFloor);
 
-// Jerarquía única (THREE.Group): colchón + almohadas/cabecera + 2 personas
-const bedAssembly = new THREE.Group();
-bedAssembly.name = 'BedAssembly';
+// Grupo giratorio: solo el colchón rota
+const mattressPivot = new THREE.Group();
+mattressPivot.name = 'MattressPivot';
 
 const mattress = createMattress();
-bedAssembly.add(mattress);
+mattressPivot.add(mattress);
+scene.add(mattressPivot);
 
+// Capa de referencia fija (personas + almohadas), visible/oculta con botón
+const peopleGroup = new THREE.Group();
+peopleGroup.name = 'PeopleReference';
+
+const pillows = createPillows();
 const leftPerson = createPerson({
   name: 'LeftPerson',
   shirtColor: 0xe06d53,
@@ -101,18 +116,20 @@ const rightPerson = createPerson({
   offsetX: 0.48,
 });
 
-bedAssembly.add(leftPerson, rightPerson);
-scene.add(bedAssembly);
+peopleGroup.add(pillows, leftPerson, rightPerson);
+scene.add(peopleGroup);
 
-const rotationController = new RotationController(bedAssembly, {
+const rotationController = new RotationController(mattressPivot, {
   duration: 0.42,
 });
 
 // --- Estado persistente (localStorage) ---
 let appState = loadState();
 let selectedAngle = 180;
+let showPeople = true;
 let pendingActionLabel = null;
 let pendingWasRecommended = false;
+let beforeSnapshot = null; // { dataUrl, topFace, headDirection }
 
 // Restaurar última posición guardada al iniciar
 rotationController.setQuaternionArray(appState.currentQuaternion, {
@@ -134,9 +151,17 @@ const applyRecommendedBtn = document.getElementById('btn-apply-recommended');
 
 const saveBannerEl = document.getElementById('save-banner');
 const pendingActionDescEl = document.getElementById('pending-action-desc');
+const beforePreviewEl = document.getElementById('before-preview');
+const beforeSnapshotImgEl = document.getElementById('before-snapshot-img');
+const beforeOrientationTextEl = document.getElementById(
+  'before-orientation-text'
+);
 const noteInputEl = document.getElementById('rotation-note-input');
 const saveRotationBtn = document.getElementById('btn-save-rotation');
 const discardRotationBtn = document.getElementById('btn-discard-rotation');
+
+const togglePeopleBtn = document.getElementById('btn-toggle-people');
+const togglePeopleTextEl = document.getElementById('toggle-people-text');
 
 const angleButtons = document.querySelectorAll('.angle-btn');
 const dirButtons = document.querySelectorAll('.dir-btn');
@@ -171,6 +196,45 @@ function updateOrientationIndicator() {
   headDirEl.textContent = headDirection;
 }
 
+function captureBeforeSnapshotIfNeeded() {
+  if (beforeSnapshot) return;
+
+  const { topFace, headDirection } = rotationController.getOrientationInfo();
+  renderer.render(scene, camera);
+
+  // Recorte centrado para que el colchón se vea grande y claro en la miniatura
+  const srcCanvas = renderer.domElement;
+  const thumbW = 240;
+  const thumbH = 160;
+  const offscreen = document.createElement('canvas');
+  offscreen.width = thumbW;
+  offscreen.height = thumbH;
+  const ctx = offscreen.getContext('2d');
+
+  // Fondo suave similar al de la escena
+  ctx.fillStyle = '#e5ebf3';
+  ctx.fillRect(0, 0, thumbW, thumbH);
+
+  const srcAspect = srcCanvas.width / srcCanvas.height;
+  const targetAspect = thumbW / thumbH;
+  let cropW = srcCanvas.width * 0.62;
+  let cropH = cropW / targetAspect;
+  if (cropH > srcCanvas.height * 0.78) {
+    cropH = srcCanvas.height * 0.78;
+    cropW = cropH * targetAspect;
+  }
+  const cropX = (srcCanvas.width - cropW) / 2;
+  const cropY = (srcCanvas.height - cropH) / 2;
+
+  ctx.drawImage(srcCanvas, cropX, cropY, cropW, cropH, 0, 0, thumbW, thumbH);
+
+  beforeSnapshot = {
+    dataUrl: offscreen.toDataURL('image/png'),
+    topFace,
+    headDirection,
+  };
+}
+
 function updateSaveBanner() {
   const isModified = !rotationController.matchesQuaternionArray(
     appState.currentQuaternion
@@ -178,13 +242,24 @@ function updateSaveBanner() {
 
   if (!isModified) {
     saveBannerEl.classList.add('hidden');
+    beforePreviewEl.classList.add('hidden');
     pendingActionLabel = null;
     pendingWasRecommended = false;
+    beforeSnapshot = null;
     return;
   }
 
   const { topFace, headDirection } = rotationController.getOrientationInfo();
-  pendingActionDescEl.textContent = `${pendingActionLabel || 'Rotación manual'} → ${topFace} · Cabecera: ${headDirection}`;
+  pendingActionDescEl.textContent = `Ahora: ${topFace} · Cabecera: ${headDirection}`;
+
+  if (beforeSnapshot) {
+    beforeSnapshotImgEl.src = beforeSnapshot.dataUrl;
+    beforeOrientationTextEl.textContent = `${beforeSnapshot.topFace} · Cabecera: ${beforeSnapshot.headDirection}`;
+    beforePreviewEl.classList.remove('hidden');
+  } else {
+    beforePreviewEl.classList.add('hidden');
+  }
+
   saveBannerEl.classList.remove('hidden');
 }
 
@@ -292,6 +367,7 @@ function renderUI() {
 }
 
 function triggerManualRotation(dir) {
+  captureBeforeSnapshotIfNeeded();
   rotationController.rotate(dir, selectedAngle);
   pendingActionLabel = `${DIR_LABELS[dir] || 'Rotación manual'} (${selectedAngle}°)`;
   pendingWasRecommended = false;
@@ -301,12 +377,22 @@ function triggerManualRotation(dir) {
 
 // --- Eventos de interacción ---
 
+// Mostrar / ocultar personas de referencia
+togglePeopleBtn.addEventListener('click', () => {
+  showPeople = !showPeople;
+  peopleGroup.visible = showPeople;
+  togglePeopleBtn.classList.toggle('active', showPeople);
+  togglePeopleBtn.setAttribute('aria-pressed', String(showPeople));
+  togglePeopleTextEl.textContent = showPeople ? 'Personas: Sí' : 'Personas: No';
+});
+
 // Aplicar / previsualizar siguiente rotación recomendada desde el último estado guardado
 applyRecommendedBtn.addEventListener('click', () => {
+  captureBeforeSnapshotIfNeeded();
   const recommended = getRecommendedMove(appState);
 
   // Partimos desde el último estado guardado para que siempre muestre la rotación recomendada exacta
-  const startQuat = bedAssembly.quaternion.clone();
+  const startQuat = mattressPivot.quaternion.clone();
   rotationController.setQuaternionArray(appState.currentQuaternion, {
     animate: false,
   });
@@ -349,6 +435,7 @@ saveRotationBtn.addEventListener('click', () => {
   noteInputEl.value = '';
   pendingActionLabel = null;
   pendingWasRecommended = false;
+  beforeSnapshot = null;
   renderUI();
 });
 
@@ -360,6 +447,7 @@ discardRotationBtn.addEventListener('click', () => {
   noteInputEl.value = '';
   pendingActionLabel = null;
   pendingWasRecommended = false;
+  beforeSnapshot = null;
   updateOrientationIndicator();
   updateSaveBanner();
 });
@@ -385,6 +473,7 @@ dirButtons.forEach((btn) => {
 
 // Botón de reinicio (posición del colchón y cámara)
 resetButton.addEventListener('click', () => {
+  captureBeforeSnapshotIfNeeded();
   rotationController.reset();
   camera.position.copy(DEFAULT_CAMERA_POS);
   controls.target.set(0, 0, 0);
@@ -496,12 +585,12 @@ importFileInputEl.addEventListener('change', async (event) => {
   }
 });
 
-// Ajuste responsivo
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+// Ajuste responsivo (detecta cambios de ventana y del contenedor 3D en móvil)
+window.addEventListener('resize', syncRendererSize);
+if (typeof ResizeObserver !== 'undefined') {
+  const resizeObserver = new ResizeObserver(syncRendererSize);
+  resizeObserver.observe(container);
+}
 
 // Render inicial de la UI
 renderUI();
