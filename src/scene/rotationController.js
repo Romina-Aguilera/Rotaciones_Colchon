@@ -5,8 +5,8 @@ const GLOBAL_Y = new THREE.Vector3(0, 1, 0);
 const GLOBAL_Z = new THREE.Vector3(0, 0, 1);
 
 const LOCAL_FACES = [
-  { normal: new THREE.Vector3(0, 1, 0), label: 'Cara superior' },
-  { normal: new THREE.Vector3(0, -1, 0), label: 'Cara inferior' },
+  { normal: new THREE.Vector3(0, 1, 0), label: 'Cara 1' },
+  { normal: new THREE.Vector3(0, -1, 0), label: 'Cara 2' },
   { normal: new THREE.Vector3(0, 0, -1), label: 'Cabecera' },
   { normal: new THREE.Vector3(0, 0, 1), label: 'Pies' },
   { normal: new THREE.Vector3(-1, 0, 0), label: 'Lateral izquierdo' },
@@ -78,6 +78,39 @@ export class RotationController {
     this.targetQuaternion.identity();
     this.elapsed = 0;
     this.isAnimating = true;
+  }
+
+  setQuaternionArray(arr, { animate = false } = {}) {
+    const [x, y, z, w] = arr;
+    const nextQuat = new THREE.Quaternion(x, y, z, w).normalize();
+
+    if (animate) {
+      this.startQuaternion.copy(this.group.quaternion);
+      this.targetQuaternion.copy(nextQuat);
+      this.elapsed = 0;
+      this.isAnimating = true;
+    } else {
+      this.targetQuaternion.copy(nextQuat);
+      this.startQuaternion.copy(nextQuat);
+      this.group.quaternion.copy(nextQuat);
+      this.isAnimating = false;
+    }
+  }
+
+  getTargetQuaternionArray() {
+    const q = this.targetQuaternion;
+    return [
+      Number(q.x.toFixed(6)),
+      Number(q.y.toFixed(6)),
+      Number(q.z.toFixed(6)),
+      Number(q.w.toFixed(6)),
+    ];
+  }
+
+  matchesQuaternionArray(arr) {
+    const [x, y, z, w] = arr;
+    const saved = new THREE.Quaternion(x, y, z, w).normalize();
+    return Math.abs(this.targetQuaternion.dot(saved)) > 0.999;
   }
 
   update(deltaSeconds) {

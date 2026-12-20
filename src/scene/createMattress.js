@@ -7,18 +7,17 @@ export const MATTRESS_DIMENSIONS = {
   length: 2.7,
 };
 
-function createQuiltedTopTexture() {
+function createQuiltedFaceTexture({ bgColor, lineColor, dotColor, label, labelColor }) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
 
-  // Fondo crema suave
-  ctx.fillStyle = '#faf7f2';
+  ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, 512, 512);
 
   // Patrón acolchado en rombos
-  ctx.strokeStyle = 'rgba(180, 168, 152, 0.32)';
+  ctx.strokeStyle = lineColor;
   ctx.lineWidth = 2;
   const step = 64;
   for (let i = -512; i < 1024; i += step) {
@@ -34,7 +33,7 @@ function createQuiltedTopTexture() {
   }
 
   // Puntos sutiles en intersecciones
-  ctx.fillStyle = 'rgba(160, 148, 134, 0.42)';
+  ctx.fillStyle = dotColor;
   for (let y = 0; y <= 512; y += step / 2) {
     for (let x = 0; x <= 512; x += step / 2) {
       if ((x / (step / 2) + y / (step / 2)) % 2 === 0) {
@@ -45,49 +44,43 @@ function createQuiltedTopTexture() {
     }
   }
 
+  // Marco y etiqueta de cara (Cara 1 / Cara 2)
+  ctx.strokeStyle = labelColor;
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(24, 24, 464, 464);
+
+  ctx.globalAlpha = 0.72;
+  ctx.fillStyle = labelColor;
+  ctx.font = 'bold 52px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 256, 420);
+  ctx.globalAlpha = 1;
+
   const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2.5);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 
-function createBottomBaseTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
+function createCara1Texture() {
+  return createQuiltedFaceTexture({
+    bgColor: '#faf7f2',
+    lineColor: 'rgba(180, 168, 152, 0.34)',
+    dotColor: 'rgba(160, 148, 134, 0.44)',
+    label: 'CARA 1',
+    labelColor: '#64748b',
+  });
+}
 
-  // Base oscura antideslizante claramente diferenciable
-  ctx.fillStyle = '#2d3a4b';
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Franjas sutiles de tejido
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-  ctx.lineWidth = 4;
-  for (let y = 0; y < 512; y += 16) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(512, y);
-    ctx.stroke();
-  }
-
-  // Marco interior
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(28, 28, 456, 456);
-
-  // Etiqueta central para identificar la cara inferior al voltearlo
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
-  ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('BASE / CARA INFERIOR', 256, 256);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+function createCara2Texture() {
+  return createQuiltedFaceTexture({
+    bgColor: '#2d3a4b',
+    lineColor: 'rgba(226, 232, 240, 0.14)',
+    dotColor: 'rgba(226, 232, 240, 0.24)',
+    label: 'CARA 2',
+    labelColor: '#e2e8f0',
+  });
 }
 
 function createLabelTexture(text, bgColor, textColor) {
@@ -127,7 +120,7 @@ export function createMattress() {
   bodyMesh.receiveShadow = true;
   mattressGroup.add(bodyMesh);
 
-  // Cara superior acolchada
+  // Cara 1 acolchada clara
   const topPanelGeometry = new RoundedBoxGeometry(
     width - 0.08,
     0.04,
@@ -136,7 +129,7 @@ export function createMattress() {
     0.018
   );
   const topPanelMaterial = new THREE.MeshStandardMaterial({
-    map: createQuiltedTopTexture(),
+    map: createCara1Texture(),
     roughness: 0.82,
     metalness: 0.0,
   });
@@ -146,7 +139,7 @@ export function createMattress() {
   topPanel.receiveShadow = true;
   mattressGroup.add(topPanel);
 
-  // Cara inferior oscura diferenciada
+  // Cara 2 acolchada oscura diferenciada
   const bottomPanelGeometry = new RoundedBoxGeometry(
     width - 0.08,
     0.04,
@@ -155,12 +148,15 @@ export function createMattress() {
     0.018
   );
   const bottomPanelMaterial = new THREE.MeshStandardMaterial({
-    map: createBottomBaseTexture(),
-    roughness: 0.9,
-    metalness: 0.05,
+    map: createCara2Texture(),
+    roughness: 0.86,
+    metalness: 0.02,
   });
   const bottomPanel = new THREE.Mesh(bottomPanelGeometry, bottomPanelMaterial);
   bottomPanel.position.y = -(height / 2 - 0.008);
+  // Rotamos 180° en Z para que la cara +Y de este panel mire hacia abajo (-Y)
+  // y al voltear el colchón quede "CARA 2" siempre al derecho y legible.
+  bottomPanel.rotation.z = Math.PI;
   bottomPanel.castShadow = true;
   bottomPanel.receiveShadow = true;
   mattressGroup.add(bottomPanel);

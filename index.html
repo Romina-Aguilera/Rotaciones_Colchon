@@ -9,17 +9,30 @@
     <div id="app">
       <div id="canvas-container" aria-label="Escena 3D interactiva del colchón"></div>
 
-      <!-- Indicador superior izquierdo de orientación actual -->
+      <!-- Panel superior izquierdo: estado, orientación y siguiente rotación -->
       <header class="hud-card status-panel" aria-live="polite">
-        <div class="status-title">Orientación actual</div>
+        <div class="status-header">
+          <span class="status-title">Estado del colchón</span>
+          <span id="schedule-badge" class="schedule-badge level-empty">
+            Sin registros aún
+          </span>
+        </div>
+
+        <div id="last-rotation-summary" class="last-rotation-text">
+          Aún no has guardado ninguna rotación.
+        </div>
+
+        <div class="divider"></div>
+
         <div class="status-row">
           <span class="status-label">Arriba:</span>
-          <span id="status-top-face" class="status-badge">Cara superior</span>
+          <span id="status-top-face" class="status-badge">Cara 1</span>
         </div>
         <div class="status-row">
           <span class="status-label">Cabecera:</span>
           <span id="status-head-dir" class="status-value">Atrás</span>
         </div>
+
         <div class="legend">
           <span class="legend-item">
             <span class="dot dot-left"></span>Persona izq.
@@ -28,12 +41,77 @@
             <span class="dot dot-right"></span>Persona der.
           </span>
         </div>
+
+        <div class="next-action-box">
+          <div class="next-action-header">
+            <span class="next-action-title">Paso a paso del ciclo</span>
+            <span id="cycle-step-counter" class="cycle-step-counter">
+              Paso 1 de 4
+            </span>
+          </div>
+          <ol id="cycle-stepper" class="cycle-stepper" aria-label="Pasos del ciclo de rotación"></ol>
+          <div id="recommended-label" class="next-action-text">
+            Girar 180° en redondo (cabecera ↔ pies)
+          </div>
+          <div id="recommended-instruction" class="next-action-instruction">
+            Gira el colchón en plano sin darlo vuelta: la cabecera pasa a los pies.
+          </div>
+          <button
+            type="button"
+            id="btn-apply-recommended"
+            class="recommended-btn"
+          >
+            Aplicar paso actual en 3D
+          </button>
+        </div>
       </header>
 
-      <!-- Panel de controles de rotación -->
+      <!-- Botón superior derecho: Historial y ajustes -->
+      <button
+        type="button"
+        id="btn-open-drawer"
+        class="hud-card drawer-trigger"
+        aria-haspopup="dialog"
+        aria-controls="history-drawer"
+      >
+        <span>Historial y ajustes</span>
+        <span id="history-count" class="count-pill">0</span>
+      </button>
+
+      <!-- Barra flotante de confirmación cuando hay rotaciones sin guardar -->
+      <section
+        id="save-banner"
+        class="hud-card save-banner hidden"
+        aria-label="Guardar rotación pendiente"
+      >
+        <div class="save-banner-info">
+          <div class="save-banner-title">Rotación lista para guardar</div>
+          <div id="pending-action-desc" class="save-banner-desc">
+            Posición modificada
+          </div>
+        </div>
+        <input
+          type="text"
+          id="rotation-note-input"
+          class="note-input"
+          maxlength="80"
+          placeholder="Nota opcional (ej: cambio de temporada)"
+          aria-label="Nota opcional para la rotación"
+        />
+        <div class="save-banner-actions">
+          <button type="button" id="btn-save-rotation" class="save-btn">
+            Guardar hoy
+          </button>
+          <button type="button" id="btn-discard-rotation" class="discard-btn">
+            Deshacer
+          </button>
+        </div>
+      </section>
+
+      <!-- Panel inferior derecho: controles manuales -->
       <aside class="hud-card controls-panel" aria-label="Controles de rotación">
         <div class="controls-header">
-          <span class="controls-title">Rotación</span>
+          <span class="controls-title">Rotación manual</span>
           <div class="angle-selector" role="group" aria-label="Ángulo de giro">
             <button
               type="button"
@@ -92,8 +170,8 @@
             type="button"
             class="dir-btn dir-left"
             data-dir="left"
-            title="Rotar Izquierda (Flecha izquierda)"
-            aria-label="Rotar Izquierda"
+            title="Volcar Izquierda (Flecha izquierda)"
+            aria-label="Volcar Izquierda"
           >
             <span class="arrow">←</span>
             <span class="dir-text">Izq.</span>
@@ -103,8 +181,8 @@
             type="button"
             class="dir-btn dir-right"
             data-dir="right"
-            title="Rotar Derecha (Flecha derecha)"
-            aria-label="Rotar Derecha"
+            title="Volcar Derecha (Flecha derecha)"
+            aria-label="Volcar Derecha"
           >
             <span class="arrow">→</span>
             <span class="dir-text">Der.</span>
@@ -129,6 +207,85 @@
         <p class="hint">
           Arrastra para orbitar · Rueda/pellizco para zoom
         </p>
+      </aside>
+
+      <!-- Panel lateral (Drawer) de Historial y Ajustes -->
+      <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+      <aside
+        id="history-drawer"
+        class="drawer hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-title"
+      >
+        <div class="drawer-header">
+          <h2 id="drawer-title">Historial y ajustes</h2>
+          <button
+            type="button"
+            id="btn-close-drawer"
+            class="icon-close-btn"
+            aria-label="Cerrar panel"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <section class="drawer-section">
+            <h3 class="section-title">Configuración (colchón 2 caras)</h3>
+
+            <div class="field-group">
+              <label class="field-label" for="interval-select">
+                Frecuencia de rotación
+              </label>
+              <select id="interval-select" class="select-input">
+                <option value="1">Cada 1 mes</option>
+                <option value="2">Cada 2 meses</option>
+                <option value="3" selected>Cada 3 meses (recomendado)</option>
+                <option value="4">Cada 4 meses</option>
+                <option value="6">Cada 6 meses</option>
+                <option value="12">Cada 12 meses</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="drawer-section">
+            <div class="section-header-row">
+              <h3 class="section-title">Historial de rotaciones</h3>
+              <button
+                type="button"
+                id="btn-clear-history"
+                class="text-danger-btn"
+              >
+                Limpiar todo
+              </button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </section>
+
+          <section class="drawer-section">
+            <h3 class="section-title">Respaldo local</h3>
+            <p class="backup-note">
+              Los datos se guardan en <code>localStorage</code> de este navegador.
+              Puedes exportar un respaldo si cambias de dispositivo.
+            </p>
+            <div class="backup-actions">
+              <button type="button" id="btn-export-json" class="secondary-btn">
+                Exportar JSON
+              </button>
+              <button type="button" id="btn-import-json" class="secondary-btn">
+                Importar JSON
+              </button>
+              <input
+                type="file"
+                id="import-file-input"
+                accept="application/json,.json"
+                class="hidden"
+              />
+            </div>
+            <div id="backup-feedback" class="backup-feedback"></div>
+          </section>
+        </div>
       </aside>
     </div>
 
