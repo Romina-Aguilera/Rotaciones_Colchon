@@ -24,9 +24,6 @@ const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 5.1, 6.7);
-camera.position.copy(DEFAULT_CAMERA_POS);
-
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -35,28 +32,72 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 container.appendChild(renderer.domElement);
 
-function syncRendererSize() {
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 3.2;
+controls.maxDistance = 16;
+
+function getDefaultCameraFraming() {
   const width = container.clientWidth || window.innerWidth;
   const height = container.clientHeight || window.innerHeight;
   const aspect = width / height;
 
-  camera.fov = aspect < 0.85 ? 58 : aspect < 1.15 ? 50 : 42;
+  if (aspect < 0.72) {
+    // Móvil vertical: alejamos un poco y subimos el encuadre sobre la botonera
+    return {
+      fov: 56,
+      position: new THREE.Vector3(0, 6.2, 8.9),
+      target: new THREE.Vector3(0, -0.55, 0),
+    };
+  }
+  if (aspect < 1.05) {
+    return {
+      fov: 50,
+      position: new THREE.Vector3(0, 5.6, 7.6),
+      target: new THREE.Vector3(0, -0.35, 0),
+    };
+  }
+  return {
+    fov: 42,
+    position: new THREE.Vector3(0, 5.1, 6.7),
+    target: new THREE.Vector3(0, -0.1, 0),
+  };
+}
+
+function applyDefaultCamera() {
+  const framing = getDefaultCameraFraming();
+  camera.fov = framing.fov;
+  camera.position.copy(framing.position);
+  controls.target.copy(framing.target);
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+let lastWasCompact = null;
+
+function syncRendererSize() {
+  const width = container.clientWidth || window.innerWidth;
+  const height = container.clientHeight || window.innerHeight;
+  const aspect = width / height;
+  const framing = getDefaultCameraFraming();
+
+  camera.fov = framing.fov;
   camera.aspect = aspect;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height, false);
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
+
+  // Re-encuadrar automáticamente al cambiar entre orientación móvil y escritorio
+  const isCompact = aspect < 0.85;
+  if (lastWasCompact === null || lastWasCompact !== isCompact) {
+    lastWasCompact = isCompact;
+    applyDefaultCamera();
+  }
 }
 
 syncRendererSize();
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 3.2;
-controls.maxDistance = 15;
-controls.target.set(0, 0, 0);
-controls.update();
 
 // Iluminación suave con sombras sutiles
 const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.95);
@@ -150,7 +191,6 @@ const mattress = createMattress();
 mattressPivot.add(mattress);
 scene.add(mattressPivot);
 
-// Capa de referencia fija (personas + almohadas) sobre el colchón editable derecho
 const peopleGroup = createPeopleReference('PeopleReference', RIGHT_X);
 scene.add(peopleGroup);
 
@@ -189,52 +229,82 @@ function syncPreviousMattressView() {
 
 syncPreviousMattressView();
 
-// --- Referencias del Drawer de Historial ---
+// --- Referencias del DOM ---
+const toastNoticeEl = document.getElementById('toast-notice');
+let toastTimer = null;
+
+function showToast(message) {
+  toastNoticeEl.textContent = message;
+  toastNoticeEl.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastNoticeEl.classList.add('hidden');
+  }, 3600);
+}
+
+// Modal de Guardar
+const openSaveModalBtn = document.getElementById('btn-open-save-modal');
+const closeSaveModalBtn = document.getElementById('btn-close-save-modal');
+const cancelSaveBtn = document.getElementById('btn-cancel-save');
+const saveBackdropEl = document.getElementById('save-backdrop');
+const saveModalEl = document.getElementById('save-modal');
+const saveCurrentOrientationEl = document.getElementById('save-current-orientation');
+const saveCurrentActionEl = document.getElementById('save-current-action');
+const intervalSelectEl = document.getElementById('interval-select');
+const saveNextDateEl = document.getElementById('save-next-date');
+const saveNextMoveEl = document.getElementById('save-next-move');
+const noteInputEl = document.getElementById('rotation-note-input');
+const saveRotationBtn = document.getElementById('btn-save-rotation');
+
+// Drawer de Historial (solo Próximo cambio + Guardados)
 const openHistoryBtn = document.getElementById('btn-open-history');
 const closeHistoryBtn = document.getElementById('btn-close-history');
 const historyBackdropEl = document.getElementById('history-backdrop');
 const historyDrawerEl = document.getElementById('history-drawer');
 const historyCountEl = document.getElementById('history-count');
-const historyCurrentOrientationEl = document.getElementById(
-  'history-current-orientation'
-);
-const historyCurrentActionEl = document.getElementById('history-current-action');
-const accordionSaveEl = document.getElementById('accordion-save');
-const accordionSavedEl = document.getElementById('accordion-saved');
-const accordionSaveSubtitleEl = document.getElementById('accordion-save-subtitle');
-const accordionSavedSubtitleEl = document.getElementById('accordion-saved-subtitle');
-const noteInputEl = document.getElementById('rotation-note-input');
-const saveRotationBtn = document.getElementById('btn-save-rotation');
-const saveConfirmationEl = document.getElementById('save-confirmation');
-const intervalSelectEl = document.getElementById('interval-select');
 const nextRotationCardEl = document.getElementById('next-rotation-card');
 const nextRotationBadgeEl = document.getElementById('next-rotation-badge');
 const nextRotationDateEl = document.getElementById('next-rotation-date');
 const nextRotationMoveEl = document.getElementById('next-rotation-move');
+const nextRotationDetailEl = document.getElementById('next-rotation-detail');
 const clearHistoryBtn = document.getElementById('btn-clear-history');
 const historyListEl = document.getElementById('history-list');
 
+// Modal de Recomendaciones
+const openGuideBtn = document.getElementById('btn-open-guide');
+const closeGuideBtn = document.getElementById('btn-close-guide');
+const guideBackdropEl = document.getElementById('guide-backdrop');
+const guideModalEl = document.getElementById('guide-modal');
+
 intervalSelectEl.value = String(appState.config.intervalMonths);
 
-function updateHistorySummary() {
+function updateSaveModalPreview() {
   const { topFace, headDirection } = rotationController.getOrientationInfo();
-  const orientationText = `${topFace} · Cabecera: ${headDirection}`;
-  historyCurrentOrientationEl.textContent = orientationText;
-  accordionSaveSubtitleEl.textContent = orientationText;
-  historyCurrentActionEl.textContent = `Último movimiento: ${lastActionLabel}`;
+  const months = Number(intervalSelectEl.value) || 3;
+  const nextDateISO = computeNextDateISO(new Date().toISOString(), months);
+  const nextMove = getNextMoveForOrientation(topFace, headDirection);
+
+  saveCurrentOrientationEl.textContent = `${topFace} · Cabecera: ${headDirection}`;
+  saveCurrentActionEl.textContent = lastActionLabel;
+  saveNextDateEl.textContent = nextDateISO ? formatShortDate(nextDateISO) : '—';
+  saveNextMoveEl.textContent = nextMove.label;
 }
 
 function renderNextRotationCard() {
   if (appState.history.length === 0) {
     nextRotationCardEl.classList.add('hidden');
-    accordionSavedSubtitleEl.textContent = 'Sin registros aún';
     return;
   }
 
   const latest = appState.history[0];
   const schedule = getScheduleStatus(appState);
   const nextMove = latest.nextMoveLabel
-    ? { label: latest.nextMoveLabel }
+    ? {
+        label: latest.nextMoveLabel,
+        detail:
+          latest.nextMoveDetail ||
+          getNextMoveForOrientation(latest.topFace, latest.headDirection).detail,
+      }
     : getNextMoveForOrientation(latest.topFace, latest.headDirection);
 
   const nextDateISO =
@@ -244,16 +314,10 @@ function renderNextRotationCard() {
 
   nextRotationBadgeEl.textContent = schedule.badgeText;
   nextRotationBadgeEl.className = `schedule-badge level-${schedule.level}`;
-  nextRotationDateEl.textContent = nextDateISO
-    ? formatShortDate(nextDateISO)
-    : '';
+  nextRotationDateEl.textContent = nextDateISO ? formatShortDate(nextDateISO) : '';
   nextRotationMoveEl.textContent = nextMove.label;
+  nextRotationDetailEl.textContent = nextMove.detail;
   nextRotationCardEl.classList.remove('hidden');
-
-  const count = appState.history.length;
-  accordionSavedSubtitleEl.textContent = nextDateISO
-    ? `Próx: ${formatShortDate(nextDateISO)} · ${count} guardado${count === 1 ? '' : 's'}`
-    : `${count} guardado${count === 1 ? '' : 's'}`;
 }
 
 function renderHistoryList() {
@@ -264,7 +328,7 @@ function renderHistoryList() {
 
   if (appState.history.length === 0) {
     historyListEl.innerHTML =
-      '<div class="history-empty">Aún no hay rotaciones guardadas.</div>';
+      '<div class="history-empty">Aún no hay rotaciones guardadas.<br />Usa el botón <strong>Guardar</strong> abajo para registrar tu primer cambio.</div>';
     return;
   }
 
@@ -345,57 +409,59 @@ dockButtons.forEach((btn) => {
       lastActionLabel = 'Voltear largo (Cara + Cabecera)';
     } else if (action === 'reset') {
       rotationController.reset();
-      camera.position.copy(DEFAULT_CAMERA_POS);
-      controls.target.set(0, 0, 0);
-      controls.update();
+      applyDefaultCamera();
       lastActionLabel = 'Posición inicial (reinicio)';
     }
-
-    updateHistorySummary();
   });
 });
 
-// --- Modal de Recomendaciones de Rotación ---
-const openGuideBtn = document.getElementById('btn-open-guide');
-const closeGuideBtn = document.getElementById('btn-close-guide');
-const guideBackdropEl = document.getElementById('guide-backdrop');
-const guideModalEl = document.getElementById('guide-modal');
+// --- Abrir / cerrar overlays ---
+function closeAllOverlays() {
+  guideBackdropEl.classList.add('hidden');
+  guideModalEl.classList.add('hidden');
+  saveBackdropEl.classList.add('hidden');
+  saveModalEl.classList.add('hidden');
+  historyBackdropEl.classList.add('hidden');
+  historyDrawerEl.classList.add('hidden');
+}
 
 function openGuideModal() {
-  closeHistoryDrawer();
+  closeAllOverlays();
   guideBackdropEl.classList.remove('hidden');
   guideModalEl.classList.remove('hidden');
 }
 
-function closeGuideModal() {
-  guideBackdropEl.classList.add('hidden');
-  guideModalEl.classList.add('hidden');
+function openSaveModal() {
+  closeAllOverlays();
+  updateSaveModalPreview();
+  saveBackdropEl.classList.remove('hidden');
+  saveModalEl.classList.remove('hidden');
 }
 
 function openHistoryDrawer() {
-  closeGuideModal();
-  updateHistorySummary();
+  closeAllOverlays();
   renderHistoryList();
   historyBackdropEl.classList.remove('hidden');
   historyDrawerEl.classList.remove('hidden');
 }
 
-function closeHistoryDrawer() {
-  historyBackdropEl.classList.add('hidden');
-  historyDrawerEl.classList.add('hidden');
-}
-
 openGuideBtn.addEventListener('click', openGuideModal);
-closeGuideBtn.addEventListener('click', closeGuideModal);
-guideBackdropEl.addEventListener('click', closeGuideModal);
+closeGuideBtn.addEventListener('click', closeAllOverlays);
+guideBackdropEl.addEventListener('click', closeAllOverlays);
+
+openSaveModalBtn.addEventListener('click', openSaveModal);
+closeSaveModalBtn.addEventListener('click', closeAllOverlays);
+cancelSaveBtn.addEventListener('click', closeAllOverlays);
+saveBackdropEl.addEventListener('click', closeAllOverlays);
 
 openHistoryBtn.addEventListener('click', openHistoryDrawer);
-closeHistoryBtn.addEventListener('click', closeHistoryDrawer);
-historyBackdropEl.addEventListener('click', closeHistoryDrawer);
+closeHistoryBtn.addEventListener('click', closeAllOverlays);
+historyBackdropEl.addEventListener('click', closeAllOverlays);
 
 intervalSelectEl.addEventListener('change', () => {
   appState.config.intervalMonths = Number(intervalSelectEl.value) || 3;
   saveState(appState);
+  updateSaveModalPreview();
   renderHistoryList();
 });
 
@@ -427,18 +493,9 @@ saveRotationBtn.addEventListener('click', () => {
   appState.history = [entry, ...appState.history];
   saveState(appState);
   noteInputEl.value = '';
-  saveConfirmationEl.textContent = `✓ Guardado (${formatShortDate(nowISO)}). Próximo: ${formatShortDate(nextDateISO)} · ${nextMove.label}.`;
-  saveConfirmationEl.classList.remove('hidden');
-  accordionSavedEl.open = true;
   renderHistoryList();
-});
-
-// Comportamiento tipo acordeón: abrir una sección cierra la otra para mantener la vista limpia
-accordionSaveEl.addEventListener('toggle', () => {
-  if (accordionSaveEl.open) accordionSavedEl.open = false;
-});
-accordionSavedEl.addEventListener('toggle', () => {
-  if (accordionSavedEl.open) accordionSaveEl.open = false;
+  closeAllOverlays();
+  showToast(`✓ Guardado · Próximo giro: ${formatShortDate(nextDateISO)}`);
 });
 
 clearHistoryBtn.addEventListener('click', () => {
@@ -449,28 +506,19 @@ clearHistoryBtn.addEventListener('click', () => {
   appState.currentQuaternion = [0, 0, 0, 1];
   lastActionLabel = 'Posición inicial';
   saveState(appState);
-  saveConfirmationEl.classList.add('hidden');
   rotationController.setQuaternionArray(appState.currentQuaternion, {
     animate: true,
   });
-  updateHistorySummary();
   renderHistoryList();
 });
 
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
-    if (!guideModalEl.classList.contains('hidden')) {
-      closeGuideModal();
-      return;
-    }
-    if (!historyDrawerEl.classList.contains('hidden')) {
-      closeHistoryDrawer();
-    }
+    closeAllOverlays();
   }
 });
 
-// Inicializar contador y vista de historial
-updateHistorySummary();
+// Inicializar historial
 renderHistoryList();
 
 // Ajuste responsivo
