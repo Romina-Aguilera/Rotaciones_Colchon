@@ -109,6 +109,46 @@ export function getRecommendedMove(state) {
   return getRotationCycle(state).currentStep;
 }
 
+/**
+ * Determina el próximo movimiento recomendado en el ciclo de 4 posiciones
+ * según la orientación actual del colchón (Cara 1/2 y Cabecera Atrás/Frente).
+ */
+export function getNextMoveForOrientation(topFace, headDirection) {
+  if (topFace === 'Cara 1' && headDirection === 'Frente') {
+    return {
+      action: 'flip-side',
+      label: 'Voltear costado (Cara 1 ↔ Cara 2)',
+      detail: 'Da vuelta el colchón de costado para pasar a dormir sobre la Cara 2.',
+    };
+  }
+  if (topFace === 'Cara 2' && headDirection === 'Frente') {
+    return {
+      action: 'spin',
+      label: 'Girar 180° (Cabecera ↔ Pies)',
+      detail: 'Con Cara 2 arriba, gira el colchón en plano para volver la cabecera atrás.',
+    };
+  }
+  if (topFace === 'Cara 2' && headDirection === 'Atrás') {
+    return {
+      action: 'flip-side',
+      label: 'Voltear costado (Cara 1 ↔ Cara 2)',
+      detail: 'Voltea el colchón de costado para volver a la Cara 1 y completar el ciclo.',
+    };
+  }
+  // Por defecto (Cara 1 · Cabecera Atrás u otra orientación inicial)
+  return {
+    action: 'spin',
+    label: 'Girar 180° (Cabecera ↔ Pies)',
+    detail: 'Manteniendo Cara 1 arriba, gira el colchón en plano: la cabecera pasa a los pies.',
+  };
+}
+
+export function computeNextDateISO(dateISO, intervalMonths = 3) {
+  const baseDate = new Date(dateISO);
+  if (Number.isNaN(baseDate.getTime())) return null;
+  return addMonths(baseDate, intervalMonths).toISOString();
+}
+
 function addMonths(date, months) {
   const result = new Date(date.getTime());
   const originalDay = result.getDate();

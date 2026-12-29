@@ -186,40 +186,92 @@
         </div>
 
         <div class="drawer-body">
-          <section class="drawer-section save-card">
-            <h3 class="section-title">Posición actual</h3>
-            <div id="history-current-orientation" class="current-orientation-text">
-              Cara 1 · Cabecera: Atrás
-            </div>
-            <div id="history-current-action" class="current-action-text">
-              Sin movimiento nuevo aún
-            </div>
-            <input
-              type="text"
-              id="rotation-note-input"
-              class="note-input"
-              maxlength="80"
-              placeholder="Nota opcional (ej: cambio de estación)"
-              aria-label="Nota opcional para la rotación"
-            />
-            <button type="button" id="btn-save-rotation" class="save-btn">
-              Guardar rotación de hoy
-            </button>
-          </section>
+          <!-- Sección desplegable 1: Guardar actual -->
+          <details id="accordion-save" class="drawer-accordion" open>
+            <summary class="drawer-accordion-header">
+              <div class="accordion-title-group">
+                <span class="accordion-title">Guardar actual</span>
+                <span id="accordion-save-subtitle" class="accordion-subtitle">
+                  Cara 1 · Cabecera: Atrás
+                </span>
+              </div>
+              <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </summary>
 
-          <section class="drawer-section">
-            <div class="section-header-row">
-              <h3 class="section-title">Rotaciones guardadas</h3>
-              <button
-                type="button"
-                id="btn-clear-history"
-                class="text-danger-btn hidden"
-              >
-                Limpiar todo
+            <div class="drawer-accordion-content">
+              <div class="section-header-row">
+                <div id="history-current-orientation" class="current-orientation-text">
+                  Cara 1 · Cabecera: Atrás
+                </div>
+                <select
+                  id="interval-select"
+                  class="interval-select-compact"
+                  aria-label="Frecuencia de rotación"
+                  title="Cada cuántos meses programar el próximo giro"
+                >
+                  <option value="1">Cada 1 mes</option>
+                  <option value="2">Cada 2 meses</option>
+                  <option value="3" selected>Cada 3 meses</option>
+                  <option value="6">Cada 6 meses</option>
+                </select>
+              </div>
+              <div id="history-current-action" class="current-action-text">
+                Posición inicial
+              </div>
+              <input
+                type="text"
+                id="rotation-note-input"
+                class="note-input"
+                maxlength="80"
+                placeholder="Nota opcional (ej: cambio de estación)"
+                aria-label="Nota opcional para la rotación"
+              />
+              <button type="button" id="btn-save-rotation" class="save-btn">
+                Guardar rotación de hoy
               </button>
+              <div id="save-confirmation" class="save-confirmation hidden" aria-live="polite"></div>
             </div>
-            <div id="history-list" class="history-list"></div>
-          </section>
+          </details>
+
+          <!-- Sección desplegable 2: Próximos giros y guardados -->
+          <details id="accordion-saved" class="drawer-accordion">
+            <summary class="drawer-accordion-header">
+              <div class="accordion-title-group">
+                <span class="accordion-title">Próximo giro y guardados</span>
+                <span id="accordion-saved-subtitle" class="accordion-subtitle">
+                  Sin registros aún
+                </span>
+              </div>
+              <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </summary>
+
+            <div class="drawer-accordion-content">
+              <div id="next-rotation-card" class="next-rotation-card hidden">
+                <div class="section-header-row">
+                  <span class="next-rotation-label">Próximo giro</span>
+                  <span id="next-rotation-badge" class="schedule-badge level-ok">Al día</span>
+                </div>
+                <div id="next-rotation-date" class="next-rotation-date">—</div>
+                <div id="next-rotation-move" class="next-rotation-move">—</div>
+              </div>
+
+              <div class="section-header-row saved-list-header">
+                <span class="section-title">Historial</span>
+                <button
+                  type="button"
+                  id="btn-clear-history"
+                  class="text-danger-btn hidden"
+                >
+                  Limpiar todo
+                </button>
+              </div>
+              <div id="history-list" class="history-list"></div>
+            </div>
+          </details>
         </div>
       </aside>
 
@@ -263,35 +315,7 @@
         </div>
 
         <div class="guide-modal-body">
-          <p class="guide-intro">
-            Alternar <strong>giros de 180°</strong> (cabecera ↔ pies) y
-            <strong>volteos de cara</strong> permite que los rellenos y resortes
-            se desgasten de forma pareja en las 4 posiciones posibles.
-          </p>
-
-          <!-- Frecuencia -->
-          <div class="guide-section">
-            <h3 class="section-title">Frecuencia recomendada</h3>
-            <div class="guide-freq-grid">
-              <div class="guide-freq-card">
-                <span class="guide-freq-badge">Colchón nuevo</span>
-                <strong>Cada 15 a 30 días</strong>
-                <p>Durante los primeros 2 a 3 meses para que los rellenos se asienten parejo.</p>
-              </div>
-              <div class="guide-freq-card">
-                <span class="guide-freq-badge">Uso habitual</span>
-                <strong>Cada 2 a 3 meses</strong>
-                <p>Como mínimo 4 veces al año (una vez por cada cambio de estación).</p>
-              </div>
-              <div class="guide-freq-card">
-                <span class="guide-freq-badge">Invierno / Verano</span>
-                <strong>Voltear c/ 6 meses</strong>
-                <p>Si tiene caras estacionales, voltéalo al cambiar temporada y gíralo 180° cada 3 meses.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Diagrama visual del ciclo de 4 pasos -->
+          <!-- 1. Diagrama visual del ciclo de 4 pasos (lo primero que se ve) -->
           <div class="guide-section">
             <div class="guide-section-head">
               <h3 class="section-title">Ciclo de 4 pasos · Cómo queda el colchón</h3>
@@ -299,6 +323,10 @@
                 <span class="guide-swatch swatch-head"></span>Franja de cabecera
               </span>
             </div>
+            <p class="guide-intro">
+              Alterna <strong>giros de 180°</strong> (cabecera ↔ pies) y
+              <strong>volteos de cara</strong> para que el desgaste sea parejo en las 4 posiciones.
+            </p>
 
             <div class="guide-cycle-grid">
               <!-- Paso 1 -->
@@ -413,7 +441,29 @@
             </div>
           </div>
 
-          <!-- Buenas prácticas -->
+          <!-- 2. Frecuencia recomendada -->
+          <div class="guide-section">
+            <h3 class="section-title">Cuándo hacerlo (frecuencia recomendada)</h3>
+            <div class="guide-freq-grid">
+              <div class="guide-freq-card">
+                <span class="guide-freq-badge">Colchón nuevo</span>
+                <strong>Cada 15 a 30 días</strong>
+                <p>Durante los primeros 2 a 3 meses para que los rellenos se asienten parejo.</p>
+              </div>
+              <div class="guide-freq-card">
+                <span class="guide-freq-badge">Uso habitual</span>
+                <strong>Cada 2 a 3 meses</strong>
+                <p>Como mínimo 4 veces al año (una vez por cada cambio de estación).</p>
+              </div>
+              <div class="guide-freq-card">
+                <span class="guide-freq-badge">Invierno / Verano</span>
+                <strong>Voltear c/ 6 meses</strong>
+                <p>Si tiene caras estacionales, voltéalo al cambiar temporada y gíralo 180° cada 3 meses.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Buenas prácticas -->
           <div class="guide-section">
             <h3 class="section-title">Buenas prácticas al rotarlo</h3>
             <ul class="guide-tips-list">

@@ -260,29 +260,164 @@ body,
 }
 
 .drawer-body {
-  padding: 16px 18px 24px;
+  padding: 14px 16px 22px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
-.drawer-section {
+/* Secciones desplegables (acordeón) dentro del Historial */
+.drawer-accordion {
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.drawer-accordion-header {
+  list-style: none;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.drawer-accordion-header::-webkit-details-marker {
+  display: none;
+}
+
+.drawer-accordion-header:hover {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.accordion-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.accordion-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.accordion-subtitle {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.accordion-chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.2s ease;
+}
+
+.drawer-accordion[open] .accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.drawer-accordion-content {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--surface-border);
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 9px;
+  background: #ffffff;
 }
 
-.save-card {
-  background: #f8fafc;
+.next-rotation-card {
+  background: rgba(79, 70, 229, 0.06);
+  border: 1px solid rgba(79, 70, 229, 0.18);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.next-rotation-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.saved-list-header {
+  margin-top: 2px;
+}
+
+.schedule-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.schedule-badge.level-ok {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.schedule-badge.level-soon {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.schedule-badge.level-due {
+  background: rgba(239, 68, 68, 0.14);
+  color: #b91c1c;
+}
+
+.next-rotation-date {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.next-rotation-move {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.interval-select-compact {
   border: 1px solid var(--surface-border);
-  border-radius: 14px;
-  padding: 13px;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.save-confirmation {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--success);
+  background: var(--success-bg);
+  border-radius: 9px;
+  padding: 8px 10px;
+  line-height: 1.38;
 }
 
 .current-orientation-text {
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -420,6 +555,21 @@ body,
   color: var(--text-primary);
   font-style: italic;
   margin-top: 2px;
+}
+
+.history-next-box {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(79, 70, 229, 0.07);
+  border: 1px solid rgba(79, 70, 229, 0.14);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.history-next-box strong {
+  color: var(--accent);
 }
 
 /* Modal (Pop-up) de Recomendaciones de Rotación */

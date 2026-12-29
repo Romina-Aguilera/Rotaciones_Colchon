@@ -103,6 +103,125 @@ function createLabelTexture(text, bgColor, textColor) {
   return texture;
 }
 
+function createEmptyFaceTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#e8eef5';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Borde punteado suave
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 6;
+  ctx.setLineDash([14, 12]);
+  ctx.strokeRect(28, 28, 456, 456);
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = 'bold 40px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('NO HAY CAMBIO', 256, 232);
+  ctx.fillText('DISPONIBLE', 256, 284);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+export function createEmptyMattress() {
+  const { width, height, length } = MATTRESS_DIMENSIONS;
+  const group = new THREE.Group();
+  group.name = 'EmptyMattressPlaceholder';
+
+  const bodyGeometry = new RoundedBoxGeometry(width, height, length, 5, 0.085);
+  const bodyMaterial = new THREE.MeshStandardMaterial({
+    color: 0xdbe3ec,
+    roughness: 0.9,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.78,
+  });
+  const bodyMesh = new THREE.Mesh(bodyGeometry, bodyMaterial);
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
+  group.add(bodyMesh);
+
+  const topPanelGeometry = new RoundedBoxGeometry(
+    width - 0.08,
+    0.04,
+    length - 0.08,
+    3,
+    0.018
+  );
+  const topPanelMaterial = new THREE.MeshStandardMaterial({
+    map: createEmptyFaceTexture(),
+    roughness: 0.88,
+    metalness: 0.0,
+  });
+  const topPanel = new THREE.Mesh(topPanelGeometry, topPanelMaterial);
+  topPanel.position.y = height / 2 - 0.008;
+  topPanel.receiveShadow = true;
+  group.add(topPanel);
+
+  return group;
+}
+
+export function createFloorTag(text, accentColor = '#4f46e5') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, 512, 96);
+
+  // Pastilla redondeada
+  const x = 16;
+  const y = 12;
+  const w = 480;
+  const h = 72;
+  const r = 36;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = accentColor;
+  ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 49);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.9, 0.36),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+    })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
+}
+
 export function createMattress() {
   const { width, height, length } = MATTRESS_DIMENSIONS;
   const mattressGroup = new THREE.Group();
