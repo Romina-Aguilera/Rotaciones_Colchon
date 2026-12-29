@@ -9,315 +9,422 @@
     <div id="app">
       <div id="canvas-container" aria-label="Escena 3D interactiva del colchón"></div>
 
-      <!-- Acciones superiores derechas: Toggle personas + Historial y ajustes -->
+      <!-- Acción superior izquierda: Recomendaciones -->
+      <div class="top-left-actions">
+        <button
+          type="button"
+          id="btn-open-guide"
+          class="hud-card action-pill"
+          aria-haspopup="dialog"
+          aria-controls="guide-modal"
+          title="Ver recomendaciones y diagrama del ciclo de rotación"
+        >
+          <svg
+            class="pill-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            <path d="M8 7h8" />
+            <path d="M8 11h6" />
+          </svg>
+          <span>Recomendaciones</span>
+        </button>
+      </div>
+
+      <!-- Acción superior derecha: Historial -->
       <div class="top-right-actions">
         <button
           type="button"
-          id="btn-toggle-people"
-          class="hud-card action-pill active"
-          aria-pressed="true"
-          title="Mostrar u ocultar las 2 personas de referencia"
-        >
-          <span class="pill-indicator"></span>
-          <span id="toggle-people-text">Personas: Sí</span>
-        </button>
-
-        <button
-          type="button"
-          id="btn-open-drawer"
+          id="btn-open-history"
           class="hud-card action-pill"
           aria-haspopup="dialog"
           aria-controls="history-drawer"
+          title="Abrir historial de rotaciones"
         >
-          <span>Historial y ajustes</span>
+          <svg
+            class="pill-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          <span>Historial</span>
           <span id="history-count" class="count-pill">0</span>
         </button>
       </div>
 
-      <!-- Contenedor de paneles: flotantes en escritorio, apilados y con scroll en móvil -->
-      <div class="panels-layer">
-        <!-- Panel superior izquierdo: estado, orientación y siguiente rotación -->
-        <header class="hud-card status-panel" aria-live="polite">
-        <div class="status-header">
-          <span class="status-title">Estado del colchón</span>
-          <span id="schedule-badge" class="schedule-badge level-empty">
-            Sin registros aún
+      <!-- Botonera inferior de rotación -->
+      <div class="hud-card rotation-dock" role="group" aria-label="Controles de rotación del colchón">
+        <button
+          type="button"
+          class="dock-btn"
+          data-action="spin"
+          title="Girar 180° en plano: la cabecera pasa a los pies sin cambiar de cara"
+        >
+          <svg class="dock-icon" viewBox="0 0 40 32" fill="none" aria-hidden="true">
+            <rect x="12" y="5" width="16" height="22" rx="3.5" fill="#faf7f2" stroke="#64748b" stroke-width="1.6" />
+            <rect x="14.5" y="7.5" width="11" height="3" rx="1.2" fill="#4f46e5" />
+            <path d="M7.5 11 A 10 10 0 0 0 7.5 21" stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" />
+            <polygon points="7.5,23.5 4.8,19.3 9.8,19.8" fill="#4f46e5" />
+            <path d="M32.5 21 A 10 10 0 0 0 32.5 11" stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" />
+            <polygon points="32.5,8.5 30.2,12.2 35.2,12.7" fill="#4f46e5" />
+          </svg>
+          <span class="dock-btn-text">
+            <strong>Girar 180°</strong>
+            <small>Cabecera ↔ Pies</small>
           </span>
-        </div>
-
-        <div id="last-rotation-summary" class="last-rotation-text">
-          Aún no has guardado ninguna rotación.
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="status-row">
-          <span class="status-label">Arriba:</span>
-          <span id="status-top-face" class="status-badge">Cara 1</span>
-        </div>
-        <div class="status-row">
-          <span class="status-label">Cabecera:</span>
-          <span id="status-head-dir" class="status-value">Atrás</span>
-        </div>
-
-        <div class="legend">
-          <span class="legend-item">
-            <span class="dot dot-left"></span>Persona izq.
-          </span>
-          <span class="legend-item">
-            <span class="dot dot-right"></span>Persona der.
-          </span>
-        </div>
-
-        <div class="next-action-box">
-          <div class="next-action-header">
-            <span class="next-action-title">Paso a paso del ciclo</span>
-            <span id="cycle-step-counter" class="cycle-step-counter">
-              Paso 1 de 4
-            </span>
-          </div>
-          <ol id="cycle-stepper" class="cycle-stepper" aria-label="Pasos del ciclo de rotación"></ol>
-          <div id="recommended-label" class="next-action-text">
-            Girar 180° en redondo (cabecera ↔ pies)
-          </div>
-          <div id="recommended-instruction" class="next-action-instruction">
-            Gira el colchón en plano sin darlo vuelta: la cabecera pasa a los pies.
-          </div>
-          <button
-            type="button"
-            id="btn-apply-recommended"
-            class="recommended-btn"
-          >
-            Aplicar paso actual en 3D
-          </button>
-        </div>
-      </header>
-
-      <!-- Barra flotante de confirmación cuando hay rotaciones sin guardar -->
-      <section
-        id="save-banner"
-        class="hud-card save-banner hidden"
-        aria-label="Guardar rotación pendiente"
-      >
-        <div class="save-banner-info">
-          <div class="save-banner-title">Comparación · Lista para guardar</div>
-          <div id="pending-action-desc" class="save-banner-desc">
-            Posición modificada
-          </div>
-        </div>
-
-        <div id="before-preview" class="before-preview hidden">
-          <img
-            id="before-snapshot-img"
-            class="before-snapshot-img"
-            alt="Vista previa de cómo estaba el colchón antes de rotar"
-          />
-          <div class="before-preview-meta">
-            <span class="before-tag">Antes</span>
-            <span id="before-orientation-text" class="before-orientation-text">
-              Cara 1 · Cabecera: Atrás
-            </span>
-          </div>
-        </div>
-
-        <input
-          type="text"
-          id="rotation-note-input"
-          class="note-input"
-          maxlength="80"
-          placeholder="Nota opcional (ej: cambio de temporada)"
-          aria-label="Nota opcional para la rotación"
-        />
-        <div class="save-banner-actions">
-          <button type="button" id="btn-save-rotation" class="save-btn">
-            Guardar hoy
-          </button>
-          <button type="button" id="btn-discard-rotation" class="discard-btn">
-            Deshacer
-          </button>
-        </div>
-      </section>
-
-      <!-- Panel inferior derecho: controles manuales -->
-      <aside class="hud-card controls-panel" aria-label="Controles de rotación">
-        <div class="controls-header">
-          <span class="controls-title">Rotación manual</span>
-          <div class="angle-selector" role="group" aria-label="Ángulo de giro">
-            <button
-              type="button"
-              class="angle-btn"
-              data-angle="90"
-              aria-pressed="false"
-            >
-              90°
-            </button>
-            <button
-              type="button"
-              class="angle-btn active"
-              data-angle="180"
-              aria-pressed="true"
-            >
-              180°
-            </button>
-          </div>
-        </div>
-
-        <div class="dpad" role="group" aria-label="Botones direccionales">
-          <button
-            type="button"
-            class="dir-btn dir-spin dir-spin-left"
-            data-dir="spin-left"
-            title="Girar en redondo izquierda (Tecla Q)"
-            aria-label="Girar en redondo a la izquierda"
-          >
-            <span class="arrow">↺</span>
-            <span class="dir-text">Girar</span>
-          </button>
-
-          <button
-            type="button"
-            class="dir-btn dir-up"
-            data-dir="up"
-            title="Rotar Arriba (Flecha arriba)"
-            aria-label="Rotar Arriba"
-          >
-            <span class="arrow">↑</span>
-            <span class="dir-text">Arriba</span>
-          </button>
-
-          <button
-            type="button"
-            class="dir-btn dir-spin dir-spin-right"
-            data-dir="spin-right"
-            title="Girar en redondo derecha (Tecla E)"
-            aria-label="Girar en redondo a la derecha"
-          >
-            <span class="arrow">↻</span>
-            <span class="dir-text">Girar</span>
-          </button>
-
-          <button
-            type="button"
-            class="dir-btn dir-left"
-            data-dir="left"
-            title="Volcar Izquierda (Flecha izquierda)"
-            aria-label="Volcar Izquierda"
-          >
-            <span class="arrow">←</span>
-            <span class="dir-text">Izq.</span>
-          </button>
-
-          <button
-            type="button"
-            class="dir-btn dir-right"
-            data-dir="right"
-            title="Volcar Derecha (Flecha derecha)"
-            aria-label="Volcar Derecha"
-          >
-            <span class="arrow">→</span>
-            <span class="dir-text">Der.</span>
-          </button>
-
-          <button
-            type="button"
-            class="dir-btn dir-down"
-            data-dir="down"
-            title="Rotar Abajo (Flecha abajo)"
-            aria-label="Rotar Abajo"
-          >
-            <span class="arrow">↓</span>
-            <span class="dir-text">Abajo</span>
-          </button>
-        </div>
-
-        <button type="button" id="btn-reset" class="reset-btn">
-          Reiniciar posición
         </button>
 
-        <p class="hint">
-          Arrastra para orbitar · Rueda/pellizco para zoom
-        </p>
-      </aside>
+        <button
+          type="button"
+          class="dock-btn"
+          data-action="flip-side"
+          title="Voltear de costado: cambia entre Cara 1 y Cara 2"
+        >
+          <svg class="dock-icon" viewBox="0 0 40 32" fill="none" aria-hidden="true">
+            <rect x="6" y="13" width="12" height="12" rx="2.5" fill="#faf7f2" stroke="#64748b" stroke-width="1.5" />
+            <rect x="22" y="13" width="12" height="12" rx="2.5" fill="#2d3a4b" stroke="#334155" stroke-width="1.5" />
+            <path d="M12 10 C 15 4, 25 4, 27.5 9.5" stroke="#059669" stroke-width="1.9" stroke-linecap="round" />
+            <polygon points="29,12 24.5,9.5 28.8,7.3" fill="#059669" />
+          </svg>
+          <span class="dock-btn-text">
+            <strong>Voltear costado</strong>
+            <small>Cara 1 ↔ Cara 2</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="dock-btn"
+          data-action="flip-end"
+          title="Voltear de cabeza a pies: cambia la cara y también invierte cabecera y pies"
+        >
+          <svg class="dock-icon" viewBox="0 0 40 32" fill="none" aria-hidden="true">
+            <rect x="11" y="14" width="18" height="12" rx="3" fill="#2d3a4b" stroke="#475569" stroke-width="1.5" />
+            <rect x="13.5" y="21.5" width="13" height="2.6" rx="1" fill="#4f46e5" />
+            <path d="M20 4.5 C 28 4.5, 32 9, 32 15.5" stroke="#d97706" stroke-width="1.9" stroke-linecap="round" />
+            <polygon points="32,18.2 29.4,14.2 34.4,14.2" fill="#d97706" />
+            <path d="M20 4.5 C 12 4.5, 8 8.5, 8 12" stroke="#d97706" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="2.5 2.5" />
+          </svg>
+          <span class="dock-btn-text">
+            <strong>Voltear largo</strong>
+            <small>Cara + Cabecera</small>
+          </span>
+        </button>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <button
+          type="button"
+          class="dock-btn dock-btn-reset"
+          data-action="reset"
+          title="Volver a la posición inicial"
+          aria-label="Reiniciar posición"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span class="dock-btn-text">
+            <strong>Reiniciar</strong>
+          </span>
+        </button>
       </div>
 
-      <!-- Panel lateral (Drawer) de Historial y Ajustes -->
-      <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+      <!-- Panel lateral (Drawer) de Historial -->
+      <div id="history-backdrop" class="drawer-backdrop hidden"></div>
       <aside
         id="history-drawer"
         class="drawer hidden"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="drawer-title"
+        aria-labelledby="history-drawer-title"
       >
         <div class="drawer-header">
-          <h2 id="drawer-title">Historial y ajustes</h2>
+          <div class="guide-modal-title-wrap">
+            <svg
+              class="guide-header-icon"
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <h2 id="history-drawer-title">Historial de rotaciones</h2>
+          </div>
           <button
             type="button"
-            id="btn-close-drawer"
+            id="btn-close-history"
             class="icon-close-btn"
-            aria-label="Cerrar panel"
+            aria-label="Cerrar historial"
           >
             ✕
           </button>
         </div>
 
         <div class="drawer-body">
-          <section class="drawer-section">
-            <h3 class="section-title">Configuración (colchón 2 caras)</h3>
-
-            <div class="field-group">
-              <label class="field-label" for="interval-select">
-                Frecuencia de rotación
-              </label>
-              <select id="interval-select" class="select-input">
-                <option value="1">Cada 1 mes</option>
-                <option value="2">Cada 2 meses</option>
-                <option value="3" selected>Cada 3 meses (recomendado)</option>
-                <option value="4">Cada 4 meses</option>
-                <option value="6">Cada 6 meses</option>
-                <option value="12">Cada 12 meses</option>
-              </select>
+          <section class="drawer-section save-card">
+            <h3 class="section-title">Posición actual</h3>
+            <div id="history-current-orientation" class="current-orientation-text">
+              Cara 1 · Cabecera: Atrás
             </div>
+            <div id="history-current-action" class="current-action-text">
+              Sin movimiento nuevo aún
+            </div>
+            <input
+              type="text"
+              id="rotation-note-input"
+              class="note-input"
+              maxlength="80"
+              placeholder="Nota opcional (ej: cambio de estación)"
+              aria-label="Nota opcional para la rotación"
+            />
+            <button type="button" id="btn-save-rotation" class="save-btn">
+              Guardar rotación de hoy
+            </button>
           </section>
 
           <section class="drawer-section">
             <div class="section-header-row">
-              <h3 class="section-title">Historial de rotaciones</h3>
+              <h3 class="section-title">Rotaciones guardadas</h3>
               <button
                 type="button"
                 id="btn-clear-history"
-                class="text-danger-btn"
+                class="text-danger-btn hidden"
               >
                 Limpiar todo
               </button>
             </div>
             <div id="history-list" class="history-list"></div>
           </section>
-
-          <section class="drawer-section">
-            <h3 class="section-title">Respaldo local</h3>
-            <p class="backup-note">
-              Los datos se guardan en <code>localStorage</code> de este navegador.
-              Puedes exportar un respaldo si cambias de dispositivo.
-            </p>
-            <div class="backup-actions">
-              <button type="button" id="btn-export-json" class="secondary-btn">
-                Exportar JSON
-              </button>
-              <button type="button" id="btn-import-json" class="secondary-btn">
-                Importar JSON
-              </button>
-              <input
-                type="file"
-                id="import-file-input"
-                accept="application/json,.json"
-                class="hidden"
-              />
-            </div>
-            <div id="backup-feedback" class="backup-feedback"></div>
-          </section>
         </div>
       </aside>
+
+      <!-- Modal (Pop-up) de Recomendaciones de Rotación -->
+      <div id="guide-backdrop" class="modal-backdrop hidden"></div>
+      <section
+        id="guide-modal"
+        class="guide-modal hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guide-modal-title"
+      >
+        <div class="guide-modal-header">
+          <div class="guide-modal-title-wrap">
+            <svg
+              class="guide-header-icon"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              <path d="M8 7h8" />
+              <path d="M8 11h6" />
+            </svg>
+            <h2 id="guide-modal-title">Recomendaciones de rotación (2 caras)</h2>
+          </div>
+          <button
+            type="button"
+            id="btn-close-guide"
+            class="icon-close-btn"
+            aria-label="Cerrar recomendaciones"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="guide-modal-body">
+          <p class="guide-intro">
+            Alternar <strong>giros de 180°</strong> (cabecera ↔ pies) y
+            <strong>volteos de cara</strong> permite que los rellenos y resortes
+            se desgasten de forma pareja en las 4 posiciones posibles.
+          </p>
+
+          <!-- Frecuencia -->
+          <div class="guide-section">
+            <h3 class="section-title">Frecuencia recomendada</h3>
+            <div class="guide-freq-grid">
+              <div class="guide-freq-card">
+                <span class="guide-freq-badge">Colchón nuevo</span>
+                <strong>Cada 15 a 30 días</strong>
+                <p>Durante los primeros 2 a 3 meses para que los rellenos se asienten parejo.</p>
+              </div>
+              <div class="guide-freq-card">
+                <span class="guide-freq-badge">Uso habitual</span>
+                <strong>Cada 2 a 3 meses</strong>
+                <p>Como mínimo 4 veces al año (una vez por cada cambio de estación).</p>
+              </div>
+              <div class="guide-freq-card">
+                <span class="guide-freq-badge">Invierno / Verano</span>
+                <strong>Voltear c/ 6 meses</strong>
+                <p>Si tiene caras estacionales, voltéalo al cambiar temporada y gíralo 180° cada 3 meses.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Diagrama visual del ciclo de 4 pasos -->
+          <div class="guide-section">
+            <div class="guide-section-head">
+              <h3 class="section-title">Ciclo de 4 pasos · Cómo queda el colchón</h3>
+              <span class="guide-legend-mini">
+                <span class="guide-swatch swatch-head"></span>Franja de cabecera
+              </span>
+            </div>
+
+            <div class="guide-cycle-grid">
+              <!-- Paso 1 -->
+              <article class="guide-step-card">
+                <div class="guide-step-top">
+                  <span class="guide-step-pill">Paso 1 · ↺ Girar 180°</span>
+                  <span class="guide-step-result">Cara 1 · Cabecera: Frente</span>
+                </div>
+                <div class="guide-step-visual">
+                  <svg viewBox="0 0 220 120" class="guide-svg" role="img" aria-label="Paso 1: girar 180 grados en plano, Cara 1 queda arriba con la cabecera en los pies">
+                    <text x="110" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">ATRÁS (ALMOHADAS)</text>
+                    <text x="110" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">FRENTE (PIES)</text>
+                    <rect x="64" y="20" width="92" height="80" rx="10" fill="#faf7f2" stroke="#cbd5e1" stroke-width="2" />
+                    <path d="M74 28 L146 92 M146 28 L74 92 M110 22 L110 98" stroke="#d6cfc4" stroke-width="1" opacity="0.6" />
+                    <rect x="70" y="85" width="80" height="10" rx="4" fill="#4f46e5" />
+                    <text x="110" y="92.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#ffffff">CABECERA</text>
+                    <text x="110" y="56" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">CARA 1</text>
+                    <path d="M40 38 A 28 28 0 0 0 40 82" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="40,86 34,77 45,78" fill="#4f46e5" />
+                    <path d="M180 82 A 28 28 0 0 0 180 38" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="180,34 175,42 186,43" fill="#4f46e5" />
+                    <text x="22" y="63" text-anchor="middle" font-size="9" font-weight="700" fill="#4f46e5">180°</text>
+                    <text x="198" y="63" text-anchor="middle" font-size="9" font-weight="700" fill="#4f46e5">180°</text>
+                  </svg>
+                </div>
+                <p class="guide-step-desc">
+                  Desde la posición inicial (Cara 1 arriba), gira el colchón en plano sin darlo vuelta: la cabecera pasa a los pies.
+                </p>
+              </article>
+
+              <!-- Paso 2 -->
+              <article class="guide-step-card">
+                <div class="guide-step-top">
+                  <span class="guide-step-pill pill-flip">Paso 2 · ⇄ Voltear 180°</span>
+                  <span class="guide-step-result">Cara 2 · Cabecera: Frente</span>
+                </div>
+                <div class="guide-step-visual">
+                  <svg viewBox="0 0 220 120" class="guide-svg" role="img" aria-label="Paso 2: voltear de costado a Cara 2, la cabecera sigue en los pies">
+                    <text x="110" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">ATRÁS (ALMOHADAS)</text>
+                    <text x="110" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">FRENTE (PIES)</text>
+                    <rect x="64" y="20" width="92" height="80" rx="10" fill="#2d3a4b" stroke="#475569" stroke-width="2" />
+                    <path d="M74 28 L146 92 M146 28 L74 92 M110 22 L110 98" stroke="#94a3b8" stroke-width="1" opacity="0.22" />
+                    <rect x="70" y="85" width="80" height="10" rx="4" fill="#4f46e5" />
+                    <text x="110" y="92.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#ffffff">CABECERA</text>
+                    <text x="110" y="56" text-anchor="middle" font-size="13" font-weight="800" fill="#e2e8f0">CARA 2</text>
+                    <path d="M36 60 C 36 42, 54 42, 56 54" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="57,59 51,51 61,51" fill="#059669" />
+                    <path d="M164 60 C 164 78, 184 78, 184 62" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="184,56 179,64 189,64" fill="#059669" />
+                    <text x="26" y="75" text-anchor="middle" font-size="8.5" font-weight="700" fill="#059669">Voltear</text>
+                  </svg>
+                </div>
+                <p class="guide-step-desc">
+                  Da vuelta el colchón de costado (como una página) para pasar a dormir sobre la <strong>Cara 2</strong>; la cabecera sigue al frente.
+                </p>
+              </article>
+
+              <!-- Paso 3 -->
+              <article class="guide-step-card">
+                <div class="guide-step-top">
+                  <span class="guide-step-pill">Paso 3 · ↺ Girar 180°</span>
+                  <span class="guide-step-result">Cara 2 · Cabecera: Atrás</span>
+                </div>
+                <div class="guide-step-visual">
+                  <svg viewBox="0 0 220 120" class="guide-svg" role="img" aria-label="Paso 3: girar 180 grados en plano sobre Cara 2, la cabecera vuelve atrás">
+                    <text x="110" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">ATRÁS (ALMOHADAS)</text>
+                    <text x="110" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">FRENTE (PIES)</text>
+                    <rect x="64" y="20" width="92" height="80" rx="10" fill="#2d3a4b" stroke="#475569" stroke-width="2" />
+                    <path d="M74 28 L146 92 M146 28 L74 92 M110 22 L110 98" stroke="#94a3b8" stroke-width="1" opacity="0.22" />
+                    <rect x="70" y="25" width="80" height="10" rx="4" fill="#4f46e5" />
+                    <text x="110" y="32.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#ffffff">CABECERA</text>
+                    <text x="110" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#e2e8f0">CARA 2</text>
+                    <path d="M40 38 A 28 28 0 0 0 40 82" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="40,86 34,77 45,78" fill="#4f46e5" />
+                    <path d="M180 82 A 28 28 0 0 0 180 38" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="180,34 175,42 186,43" fill="#4f46e5" />
+                    <text x="22" y="63" text-anchor="middle" font-size="9" font-weight="700" fill="#4f46e5">180°</text>
+                    <text x="198" y="63" text-anchor="middle" font-size="9" font-weight="700" fill="#4f46e5">180°</text>
+                  </svg>
+                </div>
+                <p class="guide-step-desc">
+                  Manteniendo la <strong>Cara 2</strong> arriba, vuelve a girar 180° en plano: la cabecera regresa al lado de las almohadas.
+                </p>
+              </article>
+
+              <!-- Paso 4 -->
+              <article class="guide-step-card">
+                <div class="guide-step-top">
+                  <span class="guide-step-pill pill-flip">Paso 4 · ⇄ Voltear 180°</span>
+                  <span class="guide-step-result">Cara 1 · Cabecera: Atrás</span>
+                </div>
+                <div class="guide-step-visual">
+                  <svg viewBox="0 0 220 120" class="guide-svg" role="img" aria-label="Paso 4: voltear de costado para volver a Cara 1 con cabecera atrás y completar el ciclo">
+                    <text x="110" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">ATRÁS (ALMOHADAS)</text>
+                    <text x="110" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="#94a3b8">FRENTE (PIES)</text>
+                    <rect x="64" y="20" width="92" height="80" rx="10" fill="#faf7f2" stroke="#cbd5e1" stroke-width="2" />
+                    <path d="M74 28 L146 92 M146 28 L74 92 M110 22 L110 98" stroke="#d6cfc4" stroke-width="1" opacity="0.6" />
+                    <rect x="70" y="25" width="80" height="10" rx="4" fill="#4f46e5" />
+                    <text x="110" y="32.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#ffffff">CABECERA</text>
+                    <text x="110" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">CARA 1</text>
+                    <path d="M36 60 C 36 42, 54 42, 56 54" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="57,59 51,51 61,51" fill="#059669" />
+                    <path d="M164 60 C 164 78, 184 78, 184 62" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" />
+                    <polygon points="184,56 179,64 189,64" fill="#059669" />
+                    <text x="26" y="75" text-anchor="middle" font-size="8.5" font-weight="700" fill="#059669">Voltear</text>
+                  </svg>
+                </div>
+                <p class="guide-step-desc">
+                  Voltea nuevamente de costado para regresar a la <strong>Cara 1</strong> con cabecera atrás y completar el ciclo anual.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <!-- Buenas prácticas -->
+          <div class="guide-section">
+            <h3 class="section-title">Buenas prácticas al rotarlo</h3>
+            <ul class="guide-tips-list">
+              <li><strong>Entre dos personas:</strong> evita doblarlo o forzar bordes y resortes (sobre todo en medidas grandes).</li>
+              <li><strong>No tirar de las manijas:</strong> las asas laterales son solo para acomodarlo sobre la base, no para levantarlo.</li>
+              <li><strong>Ventilar y aspirar:</strong> aprovecha el cambio para dejarlo sin sábanas unos minutos y aspirarlo suavemente.</li>
+              <li><strong>Revisa la etiqueta:</strong> algunos fabricantes especifican plazos propios para mantener la garantía.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </div>
 
     <script type="module" src="./src/main.js"></script>

@@ -4,14 +4,9 @@ import { createMattress, createPillows } from './scene/createMattress.js';
 import { createPerson } from './scene/createPerson.js';
 import { RotationController } from './scene/rotationController.js';
 import {
-  exportStateAsJson,
   formatRelativeDays,
   formatShortDate,
-  getRecommendedMove,
-  getRotationCycle,
-  getScheduleStatus,
   loadState,
-  parseImportedState,
   saveState,
 } from './state/storage.js';
 import './style.css';
@@ -95,7 +90,7 @@ const mattress = createMattress();
 mattressPivot.add(mattress);
 scene.add(mattressPivot);
 
-// Capa de referencia fija (personas + almohadas), visible/oculta con botón
+// Capa de referencia fija (personas + almohadas), siempre visible
 const peopleGroup = new THREE.Group();
 peopleGroup.name = 'PeopleReference';
 
@@ -124,143 +119,32 @@ const rotationController = new RotationController(mattressPivot, {
 });
 
 // --- Estado persistente (localStorage) ---
-let appState = loadState();
-let selectedAngle = 180;
-let showPeople = true;
-let pendingActionLabel = null;
-let pendingWasRecommended = false;
-let beforeSnapshot = null; // { dataUrl, topFace, headDirection }
+const appState = loadState();
+let lastActionLabel = 'Posición inicial';
 
-// Restaurar última posición guardada al iniciar
 rotationController.setQuaternionArray(appState.currentQuaternion, {
   animate: false,
 });
 
-// --- Referencias del DOM ---
-const topFaceEl = document.getElementById('status-top-face');
-const headDirEl = document.getElementById('status-head-dir');
-const scheduleBadgeEl = document.getElementById('schedule-badge');
-const lastRotationSummaryEl = document.getElementById('last-rotation-summary');
-const recommendedLabelEl = document.getElementById('recommended-label');
-const recommendedInstructionEl = document.getElementById(
-  'recommended-instruction'
+// --- Referencias del Drawer de Historial ---
+const openHistoryBtn = document.getElementById('btn-open-history');
+const closeHistoryBtn = document.getElementById('btn-close-history');
+const historyBackdropEl = document.getElementById('history-backdrop');
+const historyDrawerEl = document.getElementById('history-drawer');
+const historyCountEl = document.getElementById('history-count');
+const historyCurrentOrientationEl = document.getElementById(
+  'history-current-orientation'
 );
-const cycleStepCounterEl = document.getElementById('cycle-step-counter');
-const cycleStepperEl = document.getElementById('cycle-stepper');
-const applyRecommendedBtn = document.getElementById('btn-apply-recommended');
-
-const saveBannerEl = document.getElementById('save-banner');
-const pendingActionDescEl = document.getElementById('pending-action-desc');
-const beforePreviewEl = document.getElementById('before-preview');
-const beforeSnapshotImgEl = document.getElementById('before-snapshot-img');
-const beforeOrientationTextEl = document.getElementById(
-  'before-orientation-text'
-);
+const historyCurrentActionEl = document.getElementById('history-current-action');
 const noteInputEl = document.getElementById('rotation-note-input');
 const saveRotationBtn = document.getElementById('btn-save-rotation');
-const discardRotationBtn = document.getElementById('btn-discard-rotation');
-
-const togglePeopleBtn = document.getElementById('btn-toggle-people');
-const togglePeopleTextEl = document.getElementById('toggle-people-text');
-
-const angleButtons = document.querySelectorAll('.angle-btn');
-const dirButtons = document.querySelectorAll('.dir-btn');
-const resetButton = document.getElementById('btn-reset');
-
-const openDrawerBtn = document.getElementById('btn-open-drawer');
-const closeDrawerBtn = document.getElementById('btn-close-drawer');
-const drawerBackdropEl = document.getElementById('drawer-backdrop');
-const drawerEl = document.getElementById('history-drawer');
-const historyCountEl = document.getElementById('history-count');
-const historyListEl = document.getElementById('history-list');
 const clearHistoryBtn = document.getElementById('btn-clear-history');
+const historyListEl = document.getElementById('history-list');
 
-const intervalSelectEl = document.getElementById('interval-select');
-const exportJsonBtn = document.getElementById('btn-export-json');
-const importJsonBtn = document.getElementById('btn-import-json');
-const importFileInputEl = document.getElementById('import-file-input');
-const backupFeedbackEl = document.getElementById('backup-feedback');
-
-const DIR_LABELS = {
-  up: 'Volcar arriba',
-  down: 'Volcar abajo',
-  left: 'Volcar izquierda',
-  right: 'Volcar derecha',
-  'spin-left': 'Girar en redondo izq.',
-  'spin-right': 'Girar en redondo der.',
-};
-
-function updateOrientationIndicator() {
+function updateHistorySummary() {
   const { topFace, headDirection } = rotationController.getOrientationInfo();
-  topFaceEl.textContent = topFace;
-  headDirEl.textContent = headDirection;
-}
-
-function captureBeforeSnapshotIfNeeded() {
-  if (beforeSnapshot) return;
-
-  const { topFace, headDirection } = rotationController.getOrientationInfo();
-  renderer.render(scene, camera);
-
-  // Recorte centrado para que el colchón se vea grande y claro en la miniatura
-  const srcCanvas = renderer.domElement;
-  const thumbW = 240;
-  const thumbH = 160;
-  const offscreen = document.createElement('canvas');
-  offscreen.width = thumbW;
-  offscreen.height = thumbH;
-  const ctx = offscreen.getContext('2d');
-
-  // Fondo suave similar al de la escena
-  ctx.fillStyle = '#e5ebf3';
-  ctx.fillRect(0, 0, thumbW, thumbH);
-
-  const srcAspect = srcCanvas.width / srcCanvas.height;
-  const targetAspect = thumbW / thumbH;
-  let cropW = srcCanvas.width * 0.62;
-  let cropH = cropW / targetAspect;
-  if (cropH > srcCanvas.height * 0.78) {
-    cropH = srcCanvas.height * 0.78;
-    cropW = cropH * targetAspect;
-  }
-  const cropX = (srcCanvas.width - cropW) / 2;
-  const cropY = (srcCanvas.height - cropH) / 2;
-
-  ctx.drawImage(srcCanvas, cropX, cropY, cropW, cropH, 0, 0, thumbW, thumbH);
-
-  beforeSnapshot = {
-    dataUrl: offscreen.toDataURL('image/png'),
-    topFace,
-    headDirection,
-  };
-}
-
-function updateSaveBanner() {
-  const isModified = !rotationController.matchesQuaternionArray(
-    appState.currentQuaternion
-  );
-
-  if (!isModified) {
-    saveBannerEl.classList.add('hidden');
-    beforePreviewEl.classList.add('hidden');
-    pendingActionLabel = null;
-    pendingWasRecommended = false;
-    beforeSnapshot = null;
-    return;
-  }
-
-  const { topFace, headDirection } = rotationController.getOrientationInfo();
-  pendingActionDescEl.textContent = `Ahora: ${topFace} · Cabecera: ${headDirection}`;
-
-  if (beforeSnapshot) {
-    beforeSnapshotImgEl.src = beforeSnapshot.dataUrl;
-    beforeOrientationTextEl.textContent = `${beforeSnapshot.topFace} · Cabecera: ${beforeSnapshot.headDirection}`;
-    beforePreviewEl.classList.remove('hidden');
-  } else {
-    beforePreviewEl.classList.add('hidden');
-  }
-
-  saveBannerEl.classList.remove('hidden');
+  historyCurrentOrientationEl.textContent = `${topFace} · Cabecera: ${headDirection}`;
+  historyCurrentActionEl.textContent = `Último movimiento: ${lastActionLabel}`;
 }
 
 function renderHistoryList() {
@@ -294,7 +178,7 @@ function renderHistoryList() {
     delBtn.addEventListener('click', () => {
       appState.history = appState.history.filter((h) => h.id !== entry.id);
       saveState(appState);
-      renderUI();
+      renderHistoryList();
     });
 
     topRow.append(dateEl, delBtn);
@@ -320,92 +204,72 @@ function renderHistoryList() {
   });
 }
 
-function renderUI() {
-  updateOrientationIndicator();
+// --- Controles de rotación ---
+const dockButtons = document.querySelectorAll('.dock-btn[data-action]');
 
-  // Estado del calendario
-  const schedule = getScheduleStatus(appState);
-  scheduleBadgeEl.textContent = schedule.badgeText;
-  scheduleBadgeEl.className = `schedule-badge level-${schedule.level}`;
+dockButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.action;
 
-  if (schedule.lastEntry) {
-    lastRotationSummaryEl.textContent = `Última: ${formatShortDate(schedule.lastEntry.dateISO)} (${formatRelativeDays(schedule.lastEntry.dateISO)}) · ${schedule.lastEntry.actionLabel}`;
-  } else {
-    lastRotationSummaryEl.textContent = schedule.detailText;
-  }
+    if (action === 'spin') {
+      rotationController.rotate('spin-right', 180);
+      lastActionLabel = 'Girar 180° (Cabecera ↔ Pies)';
+    } else if (action === 'flip-side') {
+      rotationController.rotate('right', 180);
+      lastActionLabel = 'Voltear costado (Cara 1 ↔ Cara 2)';
+    } else if (action === 'flip-end') {
+      rotationController.rotate('up', 180);
+      lastActionLabel = 'Voltear largo (Cara + Cabecera)';
+    } else if (action === 'reset') {
+      rotationController.reset();
+      camera.position.copy(DEFAULT_CAMERA_POS);
+      controls.target.set(0, 0, 0);
+      controls.update();
+      lastActionLabel = 'Posición inicial (reinicio)';
+    }
 
-  // Paso a paso del ciclo de rotación
-  const cycle = getRotationCycle(appState);
-  cycleStepCounterEl.textContent = `Paso ${cycle.currentIndex + 1} de ${cycle.totalSteps}`;
-  recommendedLabelEl.textContent = cycle.currentStep.label;
-  recommendedInstructionEl.textContent = cycle.currentStep.instruction;
-
-  cycleStepperEl.innerHTML = '';
-  cycle.steps.forEach((step, idx) => {
-    const li = document.createElement('li');
-    li.className = 'cycle-step';
-    if (idx < cycle.currentIndex) li.classList.add('done');
-    if (idx === cycle.currentIndex) li.classList.add('current');
-
-    const num = document.createElement('span');
-    num.className = 'cycle-step-num';
-    num.textContent = idx < cycle.currentIndex ? '✓' : String(step.stepNumber);
-
-    const tag = document.createElement('span');
-    tag.className = 'cycle-step-tag';
-    tag.textContent = step.direction === 'spin-right' ? '↺ Girar' : '⇄ Voltear';
-
-    li.append(num, tag);
-    cycleStepperEl.appendChild(li);
+    updateHistorySummary();
   });
+});
 
-  // Sincronizar controles de configuración
-  intervalSelectEl.value = String(appState.config.intervalMonths);
+// --- Modal de Recomendaciones de Rotación ---
+const openGuideBtn = document.getElementById('btn-open-guide');
+const closeGuideBtn = document.getElementById('btn-close-guide');
+const guideBackdropEl = document.getElementById('guide-backdrop');
+const guideModalEl = document.getElementById('guide-modal');
 
+function openGuideModal() {
+  closeHistoryDrawer();
+  guideBackdropEl.classList.remove('hidden');
+  guideModalEl.classList.remove('hidden');
+}
+
+function closeGuideModal() {
+  guideBackdropEl.classList.add('hidden');
+  guideModalEl.classList.add('hidden');
+}
+
+function openHistoryDrawer() {
+  closeGuideModal();
+  updateHistorySummary();
   renderHistoryList();
-  updateSaveBanner();
+  historyBackdropEl.classList.remove('hidden');
+  historyDrawerEl.classList.remove('hidden');
 }
 
-function triggerManualRotation(dir) {
-  captureBeforeSnapshotIfNeeded();
-  rotationController.rotate(dir, selectedAngle);
-  pendingActionLabel = `${DIR_LABELS[dir] || 'Rotación manual'} (${selectedAngle}°)`;
-  pendingWasRecommended = false;
-  updateOrientationIndicator();
-  updateSaveBanner();
+function closeHistoryDrawer() {
+  historyBackdropEl.classList.add('hidden');
+  historyDrawerEl.classList.add('hidden');
 }
 
-// --- Eventos de interacción ---
+openGuideBtn.addEventListener('click', openGuideModal);
+closeGuideBtn.addEventListener('click', closeGuideModal);
+guideBackdropEl.addEventListener('click', closeGuideModal);
 
-// Mostrar / ocultar personas de referencia
-togglePeopleBtn.addEventListener('click', () => {
-  showPeople = !showPeople;
-  peopleGroup.visible = showPeople;
-  togglePeopleBtn.classList.toggle('active', showPeople);
-  togglePeopleBtn.setAttribute('aria-pressed', String(showPeople));
-  togglePeopleTextEl.textContent = showPeople ? 'Personas: Sí' : 'Personas: No';
-});
+openHistoryBtn.addEventListener('click', openHistoryDrawer);
+closeHistoryBtn.addEventListener('click', closeHistoryDrawer);
+historyBackdropEl.addEventListener('click', closeHistoryDrawer);
 
-// Aplicar / previsualizar siguiente rotación recomendada desde el último estado guardado
-applyRecommendedBtn.addEventListener('click', () => {
-  captureBeforeSnapshotIfNeeded();
-  const recommended = getRecommendedMove(appState);
-
-  // Partimos desde el último estado guardado para que siempre muestre la rotación recomendada exacta
-  const startQuat = mattressPivot.quaternion.clone();
-  rotationController.setQuaternionArray(appState.currentQuaternion, {
-    animate: false,
-  });
-  rotationController.rotate(recommended.direction, recommended.angle);
-  rotationController.startQuaternion.copy(startQuat);
-
-  pendingActionLabel = recommended.shortLabel;
-  pendingWasRecommended = true;
-  updateOrientationIndicator();
-  updateSaveBanner();
-});
-
-// Guardar rotación actual en localStorage
 saveRotationBtn.addEventListener('click', () => {
   const { topFace, headDirection } = rotationController.getOrientationInfo();
   const newQuat = rotationController.getTargetQuaternionArray();
@@ -417,120 +281,18 @@ saveRotationBtn.addEventListener('click', () => {
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     dateISO: new Date().toISOString(),
-    actionLabel: pendingActionLabel || 'Rotación manual',
+    actionLabel: lastActionLabel,
     topFace,
     headDirection,
     note,
     quaternion: newQuat,
-    isRecommended: pendingWasRecommended,
   };
 
   appState.currentQuaternion = newQuat;
   appState.history = [entry, ...appState.history];
-  if (pendingWasRecommended) {
-    appState.nextStepIndex += 1;
-  }
-
   saveState(appState);
   noteInputEl.value = '';
-  pendingActionLabel = null;
-  pendingWasRecommended = false;
-  beforeSnapshot = null;
-  renderUI();
-});
-
-// Deshacer cambios sin guardar y volver a la última posición guardada
-discardRotationBtn.addEventListener('click', () => {
-  rotationController.setQuaternionArray(appState.currentQuaternion, {
-    animate: true,
-  });
-  noteInputEl.value = '';
-  pendingActionLabel = null;
-  pendingWasRecommended = false;
-  beforeSnapshot = null;
-  updateOrientationIndicator();
-  updateSaveBanner();
-});
-
-// Selector de ángulo (90° o 180°, por defecto 180°)
-angleButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    selectedAngle = Number(btn.dataset.angle);
-    angleButtons.forEach((other) => {
-      const isActive = other === btn;
-      other.classList.toggle('active', isActive);
-      other.setAttribute('aria-pressed', String(isActive));
-    });
-  });
-});
-
-// 6 botones direccionales
-dirButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    triggerManualRotation(btn.dataset.dir);
-  });
-});
-
-// Botón de reinicio (posición del colchón y cámara)
-resetButton.addEventListener('click', () => {
-  captureBeforeSnapshotIfNeeded();
-  rotationController.reset();
-  camera.position.copy(DEFAULT_CAMERA_POS);
-  controls.target.set(0, 0, 0);
-  controls.update();
-  pendingActionLabel = 'Posición inicial (reinicio)';
-  pendingWasRecommended = false;
-  updateOrientationIndicator();
-  updateSaveBanner();
-});
-
-// Atajos de teclado (flechas + Q/E para girar en redondo)
-window.addEventListener('keydown', (event) => {
-  const tag = event.target?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-  if (event.key === 'Escape' && !drawerEl.classList.contains('hidden')) {
-    closeDrawer();
-    return;
-  }
-
-  const keyMap = {
-    ArrowUp: 'up',
-    ArrowDown: 'down',
-    ArrowLeft: 'left',
-    ArrowRight: 'right',
-    q: 'spin-left',
-    Q: 'spin-left',
-    e: 'spin-right',
-    E: 'spin-right',
-  };
-  const dir = keyMap[event.key];
-  if (!dir) return;
-
-  event.preventDefault();
-  triggerManualRotation(dir);
-});
-
-// --- Drawer de Historial y Ajustes ---
-function openDrawer() {
-  backupFeedbackEl.textContent = '';
-  drawerBackdropEl.classList.remove('hidden');
-  drawerEl.classList.remove('hidden');
-}
-
-function closeDrawer() {
-  drawerBackdropEl.classList.add('hidden');
-  drawerEl.classList.add('hidden');
-}
-
-openDrawerBtn.addEventListener('click', openDrawer);
-closeDrawerBtn.addEventListener('click', closeDrawer);
-drawerBackdropEl.addEventListener('click', closeDrawer);
-
-intervalSelectEl.addEventListener('change', () => {
-  appState.config.intervalMonths = Number(intervalSelectEl.value) || 3;
-  saveState(appState);
-  renderUI();
+  renderHistoryList();
 });
 
 clearHistoryBtn.addEventListener('click', () => {
@@ -538,62 +300,38 @@ clearHistoryBtn.addEventListener('click', () => {
     return;
   }
   appState.history = [];
-  appState.nextStepIndex = 0;
   appState.currentQuaternion = [0, 0, 0, 1];
+  lastActionLabel = 'Posición inicial';
   saveState(appState);
   rotationController.setQuaternionArray(appState.currentQuaternion, {
     animate: true,
   });
-  renderUI();
+  updateHistorySummary();
+  renderHistoryList();
 });
 
-// Exportar / Importar respaldo JSON
-exportJsonBtn.addEventListener('click', () => {
-  const json = exportStateAsJson(appState);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `respaldo-colchon-${new Date().toISOString().slice(0, 10)}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-  backupFeedbackEl.textContent = 'Respaldo descargado correctamente.';
-});
-
-importJsonBtn.addEventListener('click', () => {
-  importFileInputEl.click();
-});
-
-importFileInputEl.addEventListener('change', async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-
-  try {
-    const text = await file.text();
-    const imported = parseImportedState(text);
-    appState = imported;
-    saveState(appState);
-    rotationController.setQuaternionArray(appState.currentQuaternion, {
-      animate: true,
-    });
-    renderUI();
-    backupFeedbackEl.textContent = 'Respaldo importado correctamente.';
-  } catch {
-    backupFeedbackEl.textContent = 'No se pudo importar: archivo JSON inválido.';
-  } finally {
-    importFileInputEl.value = '';
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (!guideModalEl.classList.contains('hidden')) {
+      closeGuideModal();
+      return;
+    }
+    if (!historyDrawerEl.classList.contains('hidden')) {
+      closeHistoryDrawer();
+    }
   }
 });
 
-// Ajuste responsivo (detecta cambios de ventana y del contenedor 3D en móvil)
+// Inicializar contador y vista de historial
+updateHistorySummary();
+renderHistoryList();
+
+// Ajuste responsivo
 window.addEventListener('resize', syncRendererSize);
 if (typeof ResizeObserver !== 'undefined') {
   const resizeObserver = new ResizeObserver(syncRendererSize);
   resizeObserver.observe(container);
 }
-
-// Render inicial de la UI
-renderUI();
 
 // Bucle principal de renderizado
 const clock = new THREE.Clock();
