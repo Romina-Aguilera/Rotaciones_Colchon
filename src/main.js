@@ -408,9 +408,16 @@ dockButtons.forEach((btn) => {
       rotationController.rotate('up', 180);
       lastActionLabel = 'Voltear largo (Cara + Cabecera)';
     } else if (action === 'reset') {
-      rotationController.reset();
+      if (appState.history.length > 0) {
+        rotationController.setQuaternionArray(appState.currentQuaternion, {
+          animate: true,
+        });
+        lastActionLabel = appState.history[0]?.actionLabel || 'Última posición guardada';
+      } else {
+        rotationController.reset();
+        lastActionLabel = 'Posición inicial (reinicio)';
+      }
       applyDefaultCamera();
-      lastActionLabel = 'Posición inicial (reinicio)';
     }
   });
 });
